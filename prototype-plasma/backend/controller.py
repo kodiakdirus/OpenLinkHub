@@ -208,9 +208,6 @@ class BackendController(QObject):
         if self._mode != "live" or self._cooling_busy or self._command_busy:
             return
         self._cooling_busy = True
-        if self._headset_audio.busy or self._headset_audio.dirty:
-            return
-        self._headset_audio.reset()
         self._cooling_epoch += 1
         epoch = self._cooling_epoch
         self._cooling_message = "Loading saved curves…"
@@ -527,6 +524,9 @@ class BackendController(QObject):
         normalized = mode.strip().casefold()
         if normalized not in {"demo", "live"} or normalized == self._mode:
             return
+        if self._headset_audio.busy or self._headset_audio.dirty:
+            return
+        self._headset_audio.reset()
         self._cooling_epoch += 1
         self._cooling_busy = False
         self._cooling_profiles = {}

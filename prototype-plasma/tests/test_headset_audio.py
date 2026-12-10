@@ -29,6 +29,21 @@ class AudioTests(unittest.TestCase):
         self.backend._mode = "live"; self.audio.refresh()
         self.reads.pop()({"apiVersion":"1.0", "kind":"headset-audio", "data":[{"deviceId":"2645", "settings":value or settings()}]}, None)
 
+    def test_cooling_load_neither_blocks_on_nor_discards_audio_drafts(self):
+        self.load(); self.audio.setLevel(30)
+        self.backend.loadCoolingProfiles()
+        self.assertEqual(self.audio.level, 30)
+        self.assertTrue(self.audio.dirty)
+        self.assertTrue(self.backend.coolingBusy)
+        self.assertTrue(any(c is not None for c in self.reads))
+
+    def test_mode_switch_is_blocked_by_audio_draft_and_resets_when_clean(self):
+        self.load(); self.audio.setLevel(30)
+        self.backend.setMode("demo")
+        self.assertEqual(self.backend.mode, "live")
+        self.audio.revert(); self.backend.setMode("demo")
+        self.assertEqual(self.backend.mode, "demo")
+
     def test_demo_never_touches_transport(self):
         self.audio.refresh(); self.audio.apply(); self.audio.applyEQ()
         self.assertEqual(self.reads+self.writes+self.ipc, [])
