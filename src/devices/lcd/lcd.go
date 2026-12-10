@@ -705,6 +705,19 @@ func AnimationFrameCount() int {
 	return len(frames)
 }
 
+// AnimationTimeline returns the current background's name and per-frame
+// delays (milliseconds), so playback can be scheduled in real time.
+func AnimationTimeline() (string, []float64) {
+	mutex.Lock()
+	defer mutex.Unlock()
+	frames := animation.Images[animation.Background]
+	delays := make([]float64, len(frames))
+	for i, frame := range frames {
+		delays[i] = frame.Delay
+	}
+	return animation.Background, delays
+}
+
 // GenerateAnimationScreenFrame renders current values on one continuing GIF
 // frame. Index wraps without tying sensor sampling to the GIF's loop duration.
 func GenerateAnimationScreenFrame(index int, values []float32) (Frames, bool) {

@@ -5344,6 +5344,7 @@ func (d *Device) readDeviceData(endpoint []byte) []byte {
 // setupLCDImage will set up lcd image. This function runs continuously through the program lifetime.
 func (d *Device) setupLCDImage() {
 	go func() {
+		imagePlayback := make(map[int]*lcdPlayback)
 		for {
 			select {
 			default:
@@ -5384,20 +5385,28 @@ func (d *Device) setupLCDImage() {
 										}
 
 										if lcdImage.Frames > 1 {
-											if _, valid := d.LCDImage[device.ChannelId]; valid {
-												for i := 0; i < d.LCDImage[device.ChannelId].Frames; i++ {
-													if d.DeviceProfile.LCDModes[device.ChannelId] != lcd.DisplayImage {
-														break
+											if active, valid := d.LCDImage[device.ChannelId]; valid && active != nil && len(active.Buffer) > 0 {
+												delays := make([]float64, len(active.Buffer))
+												for i, frame := range active.Buffer {
+													delays[i] = frame.Delay
+												}
+												playback := imagePlayback[device.ChannelId]
+												if playback == nil {
+													playback = &lcdPlayback{}
+													imagePlayback[device.ChannelId] = playback
+												}
+												if key := lcdTimelineKey(active.Name, delays); playback.key != key {
+													playback.reset(key, lcdTimeline(delays))
+												}
+												until := time.Now().Add(time.Duration(lcdRefreshInterval) * time.Millisecond)
+												if !playback.play(lcdRealClock{}, until, d.lcdImageChan, func(index int) bool {
+													if d.Exit || d.DeviceProfile.LCDModes[device.ChannelId] != lcd.DisplayImage || d.LCDImage[device.ChannelId] != active {
+														return false
 													}
-													data := d.LCDImage[device.ChannelId].Buffer[i]
-													buffer := data.Buffer
-													delay := data.Delay
-													d.transferToLcd(buffer, lcdDevice.Lcd)
-													if delay > 0 {
-														time.Sleep(time.Duration(delay) * time.Millisecond)
-													} else {
-														time.Sleep(10 * time.Millisecond)
-													}
+													d.transferToLcd(active.Buffer[index].Buffer, lcdDevice.Lcd)
+													return true
+												}) {
+													return
 												}
 											}
 										} else {
@@ -5433,6 +5442,7 @@ func (d *Device) setupLCD() {
 	d.lcdRefreshChan = make(chan struct{})
 	go func() {
 		animationSamples := make(map[int]*lcdAnimationSamples)
+		animationPlayback := make(map[int]*lcdPlayback)
 		for {
 			select {
 			case <-lcdTimer.C:
@@ -5615,10 +5625,21 @@ func (d *Device) setupLCD() {
 											samples = &lcdAnimationSamples{}
 											animationSamples[device.ChannelId] = samples
 										}
-										frameCount := lcd.AnimationFrameCount()
-										for i := 0; i < frameCount; i++ {
+										name, delays := lcd.AnimationTimeline()
+										playback := animationPlayback[device.ChannelId]
+										if playback == nil {
+											playback = &lcdPlayback{}
+											animationPlayback[device.ChannelId] = playback
+										}
+										if key := lcdTimelineKey(name, delays); playback.key != key {
+											playback.reset(key, lcdTimeline(delays))
+										}
+										// Play on the continuing real-time schedule for one LCD
+										// tick; the next tick resumes the same phase without a seam.
+										until := time.Now().Add(time.Duration(lcdRefreshInterval) * time.Millisecond)
+										if !playback.play(lcdRealClock{}, until, d.lcdRefreshChan, func(index int) bool {
 											if d.Exit || d.DeviceProfile.LCDModes[device.ChannelId] != lcd.DisplayAnimation {
-												break
+												return false
 											}
 											values := samples.get(time.Now(), func() []float32 {
 												return []float32{
@@ -5630,24 +5651,15 @@ func (d *Device) setupLCD() {
 													float32(d.getPumpSpeed()),
 												}
 											})
-											frame, ok := lcd.GenerateAnimationScreenFrame(i, values)
+											frame, ok := lcd.GenerateAnimationScreenFrame(index, values)
 											if !ok {
-												break
+												return false
 											}
 											d.transferToLcd(frame.Buffer, lcdDevice.Lcd)
-											// Honor the final frame too: sensor refresh must not
-											// reset animation phase or shorten its loop seam.
-											delay := time.Duration(frame.Delay) * time.Millisecond
-											if delay > 0 {
-												timer := time.NewTimer(delay)
-												select {
-												case <-timer.C:
-												case <-d.lcdRefreshChan:
-													timer.Stop()
-													lcdTimer.Stop()
-													return
-												}
-											}
+											return true
+										}) {
+											lcdTimer.Stop()
+											return
 										}
 									}
 
