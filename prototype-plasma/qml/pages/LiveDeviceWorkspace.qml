@@ -8,6 +8,7 @@ Item {
     objectName: "liveDeviceWorkspace"
     required property var shell
     required property string section
+    function openPrimaryDialog() { if (section === "lighting") shell.openClusterScene() }
     property var choices: []
     property string choiceSignature: ""
     property string selectedId: ""
@@ -91,6 +92,13 @@ Item {
                 Accessible.name: "Select device for " + page.section
             }
             Item { Layout.fillWidth: true }
+            Button {
+                objectName: "openClusterSceneAction"
+                visible: page.section === "lighting"
+                text: "RGB Cluster…"
+                icon.name: "view-grid"
+                onClicked: page.shell.openClusterScene()
+            }
             Button {
                 text: "View device"
                 icon.name: "go-next"

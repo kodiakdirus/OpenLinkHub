@@ -1,5 +1,9 @@
 # OpenLinkHub Plasma public alpha
 
+Testing guide for candidate bundles. Availability and publication acceptance
+are tracked in [#9](https://github.com/kodiakdirus/OpenLinkHub/issues/9);
+backend installer delivery is tracked in [#5](https://github.com/kodiakdirus/OpenLinkHub/issues/5).
+
 OpenLinkHub Plasma is a community desktop client. The GUI and the OpenLinkHub
 hardware service are installed and versioned separately. This alpha is not a
 claim of upstream endorsement or full Web UI feature parity.

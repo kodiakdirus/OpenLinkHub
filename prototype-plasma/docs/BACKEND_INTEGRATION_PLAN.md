@@ -1,108 +1,17 @@
-# OpenLinkHub Plasma Backend Integration Plan
+# OpenLinkHub Plasma backend integration reference
 
-Status: Phase 2 additive read contract and Phase 2.5 hardening implemented;
-Phase 3 has a guarded label mutation. The next bounded slice adds existing
-lighting-profile assignment only for capability-authorized LINK Hub channels.
+Delivery planning moved to [OpenLinkHub #14](https://github.com/kodiakdirus/OpenLinkHub/issues/14)
+and its child issues. The existing filename is retained for issue links.
+This document holds architecture, compatibility constraints and design
+requirements; it does not maintain a phase schedule or current task status.
 
-The source-level organization review is recorded in
-`BACKEND_ORGANIZATION_AUDIT.md`. Its decision is incremental: add one typed
-application-service and legacy-adapter seam before guarded lighting writes;
-keep broader backend cleanup on the Horizon rather than rewriting the service.
+Implemented endpoint semantics are documented in [CONTRACT_V1.md](CONTRACT_V1.md)
+and the lighting/cooling references linked from the [roadmap index](COMPLETION_PLAN.md).
+[BACKEND_ROUTE_INVENTORY.md](BACKEND_ROUTE_INVENTORY.md) and
+[control-coverage.json](control-coverage.json) are the source coverage references.
+[G0_G1_VALIDATION.md](G0_G1_VALIDATION.md) records the dated G0/G1 candidate checks.
 
-The structural lighting checkpoint introduced a locked device-registry
-snapshot, a transport-neutral lighting service with narrow
-inventory/assignment ports, fake verification and recovery tests, and a
-fail-closed legacy adapter. The current slice connects that seam through one
-typed route. Only LINK Hub channel targets whose registered driver implements
-the exact assignment method advertise `assign-profile`; all others stay read.
-
-Source baseline: `src/server/server.go`, `src/server/requests/requests.go`,
-`src/config/config.go`, `src/devices/`, and the service-owned profile modules
-on the current implementation branch.
-
-## Implementation checkpoint
-
-Phase 2 is implemented as an additive contract:
-
-- `GET /api/v1/service`, `/api/v1/capabilities`, and `/api/v1/snapshot`
-  publish strict `apiVersion`, `kind`, `revision`, and `data` documents.
-- The snapshot normalizes service/build/listener flags, CPU/GPU telemetry,
-  device identity and semantic capabilities, channels, cooling profile
-  summaries, RGB effect libraries and targets, scheduler state, safe dashboard
-  preferences, display geometry, and LCD inventories.
-- Raw product structures are converted inside the service. The versioned
-  response deliberately excludes filesystem paths, logs, HID instances,
-  secrets, and the catch-all mutation payload.
-- Independent process-local state and telemetry revisions remain stable for
-  identical normalized projections. Live measurements cannot invalidate the
-  state revision reserved for future optimistic write commands.
-- Strong ETags and `If-None-Match` return `304 Not Modified` for unchanged
-  snapshots. The native client retains its current model on 304 instead of
-  rebuilding QML-facing collections.
-- The expensive device-filtered RGB library is cached for 30 seconds. A future
-  RGB mutation must invalidate that cache before its verification read.
-- The native client requests only `/api/v1/snapshot` when contract 1.0 is
-  present. Strict version/kind validation recognizes older services whose
-  catch-all `/api/` handler returns a legacy payload for that path, then falls
-  back to the Phase 1 GET set.
-- Existing legacy routes and the Web UI remain unchanged.
-- Phase 3 adds `PUT /api/v1/devices/label` for backend-published device/channel
-  targets. It requires the current state revision, uses a narrow command type,
-  rejects stale or invalid input before dispatch, and verifies refreshed
-  normalized state before claiming success.
-- The guarded lighting slice adds `PUT /api/v1/lighting/assignment` for an
-  existing profile on an exact authorized target. It shares the mutation lock,
-  rejects stale/unpublished input before dispatch, verifies refreshed state,
-  and attempts verified restoration after a mismatch.
-- The structural schema and sanitized golden snapshot cover hub/cooling,
-  keyboard, mouse, and receiver presentation families without exposing raw
-  configuration paths or HID internals.
-
-Phase 1 is implemented as an opt-in read-only client:
-
-- Demo mode remains the default and opens no connection.
-- Live mode is fixed to `http://127.0.0.1:27003`.
-- The asynchronous Qt transport implements only GET requests for inventory,
-  per-device detail, battery, CPU temperature, GPU temperature, and the
-  device-filtered RGB library at `/api/color/`.
-- Product-specific legacy payloads are normalized into device cards,
-  capability-relevant read-only tabs, telemetry, and cooling summaries.
-- Per-device Lighting tabs expose physical targets, the complete supported
-  effect library, and local-only editable drafts without implying that a
-  profile was saved or applied.
-- Device and tab selection use stable backend identifiers and survive periodic
-  telemetry model replacement.
-- Presentation state is separated from telemetry payload ownership across the
-  shell: identity-keyed models retain tab indicators, expanded cooling
-  channels, open choice popups, global search, device-tab cells, Overview
-  cells, filters, and scroll containers while value bindings update in place.
-- Hidden transport/cluster records are excluded from ordinary device cards.
-- Sanitized hub, keyboard, and mouse fixtures cover the device families
-  currently connected on SparkleDog.
-- Tests prove loopback enforcement, zero Demo-mode requests, GET-only legacy
-  mode, one capability-gated versioned label command,
-  capability relevance, stale-data preservation, reconnect recovery, RGB
-  library normalization, and GUI-wide state persistence across refresh. A
-  static QML guard also rejects direct live-array models on audited stateful
-  controls.
-- QML still treats every control except published device/channel labels as a
-  local preview. It has no POST, DELETE, generic PUT, HID, direct file, cooling,
-  lighting, input, display, or global-profile mutation path.
-
-Capability inference remains only in the legacy compatibility path. Contract
-1.0 device tabs are generated from backend-published semantic capabilities.
-
-The legacy Lighting write surface is deliberately not flattened into one
-generic Apply call. The current Web UI assigns an effect with
-`POST /api/color`, has separate adapter/global/zone paths, saves peripheral zone
-colors through device-family endpoints such as `/api/mouse/zoneColors`, and
-edits an existing effect definition with `PUT /api/color/change`. A future
-guarded lighting slice must
-model target scope and operation type explicitly, validate the response
-envelope's `status` field even on HTTP 200, and refresh the affected target
-before claiming success.
-
-## Outcome
+## Architecture
 
 Keep one hardware authority and offer two first-class clients:
 
@@ -129,13 +38,13 @@ service-owned feature has one documented disposition:
 4. an intentionally unavailable control with a reason; or
 5. a backend contract gap that must be filled before the UI can expose it.
 
-It does not mean making 160 raw API operations into 160 buttons.
+A raw API operation does not require its own button.
 
 ## Source-derived API facts
 
-- The service currently registers 160 `/api` routes: 45 `GET`, 100 `POST`,
-  9 `PUT`, and 6 `DELETE`. `/api/metrics` is one of those routes but is
-  conditional on `config.metrics`; 156 routes are unconditional.
+- Route counts and registration coverage are maintained only in
+  [BACKEND_ROUTE_INVENTORY.md](BACKEND_ROUTE_INVENTORY.md). `/api/metrics` is
+  conditional on `config.metrics`.
 - The default listener is `127.0.0.1:27003`. The current API has no
   authentication boundary, so the desktop client must default to loopback and
   must not silently expose the listener on another interface.
@@ -149,9 +58,9 @@ It does not mean making 160 raw API operations into 160 buttons.
   is a product-specific Go structure. The partial wrapper deliberately removes
   stable product/device type data, so UI capability inference from it is not a
   durable contract.
-- Some state is injected only into server-rendered HTML: scheduler state,
-  build/system information, and LCD profile collections are examples. Those
-  need JSON endpoints before a native client can consume them reliably.
+- The legacy Web UI injects state into HTML. The additive service/snapshot
+  contract now exposes build, scheduler and LCD summaries; complete editor
+  inventories, ranges and validation still need operation-specific contracts.
 - Existing “user profiles” are device-local snapshots. They are not the
   cross-device global profiles represented by the prototype.
 - Prometheus telemetry already covers product information, temperatures, RPM,
@@ -174,7 +83,7 @@ Qt network transport
 OpenLinkHub loopback API
 ```
 
-Recommended initial implementation:
+Client boundary requirements:
 
 - PyQt6/QML remains acceptable for the first production-capable client.
 - Use Qt's asynchronous network stack so requests share the Qt event loop.
@@ -189,10 +98,14 @@ Recommended initial implementation:
 - Mutations return a command result containing status, user-safe message,
   validation details, changed revision, and whether a refresh is required.
 
-## Required additive backend contracts
+## Additive backend contract requirements
 
-The existing Web UI must continue to work. Add versioned endpoints rather than
-breaking legacy routes.
+These are design requirements, not a list of wholly missing endpoints. Service,
+capability and snapshot documents already implement part of this surface; use
+[CONTRACT_V1.md](CONTRACT_V1.md) for their published semantics. Remaining feature
+contracts belong to the workstreams under [#14](https://github.com/kodiakdirus/OpenLinkHub/issues/14),
+and structural changes to [#13](https://github.com/kodiakdirus/OpenLinkHub/issues/13).
+The existing Web UI must continue to work through compatible legacy routes.
 
 ### Service descriptor and health
 
@@ -228,7 +141,8 @@ choose presentation details, but they must not be the authorization predicate.
 
 ### Complete read contracts
 
-Add JSON reads for state that is currently HTML-only or write-only:
+Coverage requirements for normalized reads, including existing summaries and
+additional editor/job contracts:
 
 - scheduler and lights-out state;
 - build, version, system, and service configuration summaries;
@@ -261,6 +175,8 @@ inputs.
 
 ## Capability-to-interface map
 
+This is a design mapping, not a statement that every listed control is live.
+
 | User workspace | Backend capabilities presented there |
 |---|---|
 | Overview | Connection/health, active global profile, device health, CPU/GPU/storage telemetry, liquid/probe temperatures, fan/pump RPM, battery state, warnings, and user-selected dashboard cells |
@@ -281,29 +197,32 @@ opaque duplicate.
 
 ## Registered route-family disposition
 
-The detailed 160-route snapshot is in `BACKEND_ROUTE_INVENTORY.md`. The
+The detailed registration inventory is in [BACKEND_ROUTE_INVENTORY.md](BACKEND_ROUTE_INVENTORY.md). The
 user-facing disposition is:
 
-| Route family | Count | Disposition |
-|---|---:|---|
-| Versioned contract, root, CPU/GPU/storage, battery | 14 | Contract-first service/capability/snapshot reads and guarded commands plus compatibility/background telemetry; formatted and clean temperature duplicates collapse into one typed value |
-| `devices`, `label`, `position`, `operatingMode` | 8 | Device inventory/topology and capability-gated device or cooling controls |
-| `temperatures`, `speed`, `psu` | 10 | Cooling workspace; manual speed is a protected diagnostic session |
-| `color`, `brightness`, `argb`, `hub`, `led`, `misc`, `scheduler` | 32 | Lighting editor, topology, hardware lighting, brightness, and Automations; helper reads stay internal |
-| `keyboard`, `mouse`, `controller`, `input`, `macro` | 56 | Input workspace and reusable macro library; key lookup routes remain background helpers |
-| `headset`, `audio`, `media` | 14 | Audio workspace; media reads/commands appear only when the environment supports them |
-| `lcd`, `display` | 9 | Displays workspace with capability-gated file upload |
-| `dashboard` | 6 | Migrate useful presentation preferences into client-local settings; backend-owned device selection remains a compatibility feature |
-| `userProfile` | 3 | Per-device snapshot library, surfaced under the relevant device and available to global composition |
-| `metrics` | 1 | Read-only Integrations feature; conditional and advanced |
-| `systray` | 1 | Background compatibility data for tray integration |
-| `backup`, `restore`, supported devices, language | 5 | Service workspace; restore is destructive and requires preview/confirmation |
+| Route family | Disposition |
+|---|---|
+| Versioned contract, root, CPU/GPU/storage, battery | Contract-first service/capability/snapshot reads and guarded commands plus compatibility/background telemetry; formatted and clean temperature duplicates collapse into one typed value |
+| `devices`, `label`, `position`, `operatingMode` | Device inventory/topology and capability-gated device or cooling controls |
+| `temperatures`, `speed`, `psu` | Cooling workspace; manual speed is a protected diagnostic session |
+| `color`, `brightness`, `argb`, `hub`, `led`, `misc`, `scheduler` | Lighting editor, topology, hardware lighting, brightness, and Automations; helper reads stay internal |
+| `keyboard`, `mouse`, `controller`, `input`, `macro` | Input workspace and reusable macro library; key lookup routes remain background helpers |
+| `headset`, `audio`, `media` | Audio workspace; media reads/commands appear only when the environment supports them |
+| `lcd`, `display` | Displays workspace with capability-gated file upload |
+| `dashboard` | Migrate useful presentation preferences into client-local settings; backend-owned device selection remains a compatibility feature |
+| `userProfile` | Per-device snapshot library, surfaced under the relevant device and available to global composition |
+| `metrics` | Read-only Integrations feature; conditional and advanced |
+| `systray` | Background compatibility data for tray integration |
+| `backup`, `restore`, supported devices, language | Service workspace; restore is destructive and requires preview/confirmation |
 
 No raw helper endpoint gets its own navigation destination merely to satisfy
 coverage. Coverage is proven by mapping routes to a domain operation and testing
 that every registered route has a disposition.
 
 ## Global profile contract
+
+Design reference for [G6 / #7](https://github.com/kodiakdirus/OpenLinkHub/issues/7);
+this composition engine is not an implemented API.
 
 A global profile is backend-owned and contains stable references such as:
 
@@ -363,6 +282,8 @@ requests.
 
 ## Plasma System Monitor sensors
 
+Design reference for [G7 / #3](https://github.com/kodiakdirus/OpenLinkHub/issues/3).
+
 The existing optional Prometheus endpoint is useful but does not by itself make
 Corsair telemetry native Plasma sensors.
 
@@ -383,112 +304,25 @@ The exact KDE plugin boundary should be confirmed against the installed Plasma
 development API before implementation; the service-side sensor schema should
 not depend on that choice.
 
-## Phased implementation
+## Shared command acceptance requirements
 
-### Phase 0 — contract fixtures and route coverage
+Each operation records its read source, valid targets/options/ranges, typed
+command, persistence behavior, refresh/cache invalidation, verification, and
+recovery behavior. Extend the existing application-service/adaptor boundary;
+keep device access and policy in the Go service and URLs out of QML.
 
-- Freeze sanitized response fixtures for each connected product family and major
-  profile type.
-- Add a route inventory check that fails when a registered route has no
-  disposition.
-- Define normalized models and error taxonomy.
-- Keep the prototype offline.
+Acceptance requires capability-based authorization, stale-state rejection,
+correct handling of HTTP-success/backend-failure responses, unplug/reconnect
+and timeout cases, duplicate-submit protection, preserved drafts, keyboard
+access, and Demo issuing no commands. Uncertain writes trigger observation,
+not blind retries. Report observed service state, durable save, and physical
+acceptance separately. Keep legacy Web UI behavior compatible and test
+concurrent Web/GUI changes rather than assuming revision checks cover legacy
+writers automatically.
 
-Exit: all 160 current routes are classified and representative payloads parse
-without QML involvement.
-
-### Phase 1 — read-only legacy client
-
-- Add asynchronous Qt transport, connection state, timeouts, cancellation, and
-  legacy response normalization.
-- Connect health probing, `/api/devices/`, per-device detail, telemetry,
-  temperature profiles, RGB data, battery, and dashboard-compatible reads.
-- Replace mock values only in Overview, Devices, and read-only Cooling sensor
-  cells.
-- Preserve an explicit demo-data mode for UI development.
-
-Exit: unplug/replug, service restart, malformed payload, timeout, and unsupported
-device states are visible and cannot trigger a write.
-
-### Phase 2 — additive service contract
-
-- Add versioned service descriptor, capability manifest, normalized snapshot,
-  missing JSON reads, revisions, and change events.
-- Keep legacy routes and the Web UI working.
-- Switch the native adapters to prefer the versioned contract and fall back only
-  where explicitly supported.
-
-Exit: device tabs and valid controls are derived entirely from semantic
-capabilities.
-
-Checkpoint: implemented for read-only device tabs and snapshot state. Polling
-uses separate state/telemetry revisions and conditional GETs; event-driven
-change delivery remains a later optimization and legacy fallback remains
-supported.
-
-### Phase 3 — low-risk mutations and profile editors
-
-- Labels, positions, presentation selections, lighting preview/brightness, and
-  non-destructive profile CRUD.
-- Consistent dirty/validate/apply/revert interaction.
-- Verify every mutation with refreshed backend state.
-
-Exit: failures are actionable, stale writes are rejected, and controls never
-  imply success from HTTP 200 alone.
-
-Checkpoint: the first end-to-end slice is implemented for device/channel
-labels. The snapshot publishes stable label targets and `update-label`
-capability authorization. The Qt editor submits a typed command with the
-current state revision; the service validates, dispatches through the existing
-device driver, rebuilds state, and reports success only after label read-back.
-HTTP 400/404/409/422/500 rejection paths remain explicit. The bounded lighting
-slice adds existing-profile assignment for exact capability-authorized LINK Hub
-channels with the same optimistic concurrency plus verified recovery. Cooling,
-profile CRUD, and every other hardware-affecting operation remain outside this
-slice.
-
-The lighting boundary is documented in `LIGHTING_COMMAND_DESIGN.md`.
-Target-specific persistent assignment with verified recovery is implemented;
-the separate non-persistent, server-expiring identification lease remains a
-future checkpoint. Profile editing, bulk/global assignment, hardware lighting,
-per-key/per-LED data, adapters, clusters, schedules, and peripheral-specific
-zones remain explicitly deferred.
-
-### Phase 4 — cooling and hardware/offline behavior
-
-- Cooling profile assignment/editing, graph curves, PWM mode, protected manual
-  tests, PSU control, hardware lighting, and LCD behavior.
-- Add safety validation, verification, and rollback reporting first.
-
-Exit: service-enforced invariants and live-hardware tests pass on explicitly
-approved hardware without weakening service safeguards.
-
-### Phase 5 — peripheral depth
-
-- Keyboard, mouse, controller, macros, headset/audio, LCD/media, hub/adapter,
-  OpenRGB, and display controls.
-- Capability fixtures and tests for each supported operation shape.
-
-Exit: every current route family has a tested domain operation or documented
-background-only disposition.
-
-### Phase 6 — global profiles and automations
-
-- Backend persistence, validation, preview, atomic apply/recovery, process rules,
-  priorities, fallback, and activation history.
-- Top-bar selector reads only the backend's active global profile.
-
-Exit: a failed component cannot silently leave the UI claiming that the global
-profile is active.
-
-### Phase 7 — monitoring and administration
-
-- Plasma sensor bridge, Prometheus controls, safe service settings, backup and
-  restore jobs, diagnostics, permissions guidance, and supported-device
-  exclusions.
-
-Exit: administration is recoverable, privileged boundaries are explicit, and
-monitoring remains read-only.
+Each implemented workflow produces a bounded PR, automated evidence, a current
+capability matrix, and a short live acceptance procedure. Add tests for the behavior being
+introduced; do not repeatedly run unrelated suites after unchanged checks pass.
 
 ## Verification strategy
 
@@ -506,26 +340,9 @@ monitoring remains read-only.
 - Accessibility checks for keyboard navigation, focus, labels, contrast, reduced
   motion, and non-color status cues.
 
-## First implementation slice
+## Presentation state across refresh
 
-The first coding slice should be intentionally read-only:
-
-1. introduce the Qt transport and connection-state model;
-2. add typed legacy envelope and error handling;
-3. read `/api/devices/` and selected per-device details;
-4. normalize connected devices, channels, temperature, RPM, and battery;
-5. bind Overview and Devices to real read models behind a demo/live switch;
-6. add fixtures and disconnect/reconnect tests;
-7. make no `POST`, `PUT`, or `DELETE` calls.
-
-This slice proves the process boundary and the hardest compatibility problem
-without risking cooling behavior. The additive capability manifest is the first
-backend change after that read-only client demonstrates what data the current
-API cannot express safely.
-
-### Phase 1 implementation checkpoint
-
-The read-only client now treats periodic telemetry replacement as data
+The client treats periodic telemetry replacement as data
 freshness, not navigation or a connection transition. Stable device IDs and tab
 names preserve semantic selection, while a presentation-stable tab-button model
 also preserves the control-owned visible indicator. Routine background polls
@@ -547,7 +364,11 @@ records remain excluded, while recognizable receiver/dongle transports are
 shown as user-relevant devices with an explicit warning when the legacy API
 does not expose their paired-device inventory.
 
-Live hardware inspection identified a separate service-support gap for the
+## VOID ELITE Wireless revision support
+
+Tracked by [#6](https://github.com/kodiakdirus/OpenLinkHub/issues/6).
+
+The recorded hardware inspection identified a separate service-support gap for the
 connected CORSAIR VOID ELITE Wireless revision. Linux enumerates its headset and
 dongle as USB product IDs `0a54` and `0a55`, but the current OpenLinkHub device
 register includes only the earlier VOID ELITE dongle product ID `0a51`.
@@ -555,15 +376,3 @@ Consequently no headset object reaches `/api/devices/` or `/api/batteryStats`.
 The client must not synthesize a controllable headset from raw USB presence;
 support requires a separately reviewed backend driver/USB-ID change and
 hardware validation before the normal capability adapter can expose it.
-
-## Planning acceptance checklist
-
-- Every registered route is represented in the inventory.
-- Every family has a user-facing, background, advanced, unavailable, or contract
-  gap disposition.
-- Device controls are capability-driven.
-- Global profiles compose stable purpose-specific references.
-- Cooling and destructive operations have backend-owned validation and recovery.
-- Existing Web UI routes remain compatible.
-- Plasma sensor publication is read-only and separate from hardware control.
-- Initial implementation is loopback-only and read-only.

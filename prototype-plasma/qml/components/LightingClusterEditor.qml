@@ -111,8 +111,11 @@ Panel {
         }
     }
 
+    ClusterSceneControls { shell: clusterEditor.shell }
+
     RowLayout {
         Layout.fillWidth: true
+        visible: !shell.backendClient.clusterScene.available
         ColumnLayout {
             Layout.fillWidth: true
             Label { text: "Configured scene"; color: shell.mutedText }
@@ -125,7 +128,6 @@ Panel {
             }
             Label { text: "Renderer " + clusterEditor.clusterRenderer; color: shell.mutedText }
         }
-        Button { text: "Edit scene"; icon.name: "document-edit"; enabled: false }
-        Button { text: "Apply to cluster"; icon.name: "dialog-ok-apply"; enabled: false }
+
     }
 }

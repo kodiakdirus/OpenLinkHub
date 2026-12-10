@@ -1,5 +1,8 @@
 # Lighting runtime recovery and identification
 
+Technical reference for [#1 — runtime recovery and hardware-memory visibility](https://github.com/kodiakdirus/OpenLinkHub/issues/1).
+Cluster scene editing is separately tracked in [G1 / #11](https://github.com/kodiakdirus/OpenLinkHub/issues/11).
+
 Source checkpoint, 2026-09-10. Deployment and physical acceptance are deferred.
 This implements renderer recovery and a temporary whole-Cluster-member locator;
 it does not claim to detect or program hardware-memory lighting.

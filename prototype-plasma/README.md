@@ -41,6 +41,10 @@ Demo hardware controls and unsaved hardware drafts are not persisted there.
 Screenshot and smoke-test runs use isolated temporary preferences.
 
 See [daily-use behavior and remaining scope](docs/DAILY_USE.md).
+The [GitHub roadmap](https://github.com/kodiakdirus/OpenLinkHub/issues/14) tracks
+the remaining live controls and optional in-app backend installation. The
+[reference index](docs/COMPLETION_PLAN.md) links each workstream to its contracts
+and validation evidence.
 
 ### Desktop portal warning when launching from a Snap editor
 
@@ -123,6 +127,12 @@ python3 -m unittest discover -s prototype-plasma/tests -v
 - Capability-gated `PUT /api/v1/lighting/ownership` for explicit whole-device
   Individual/RGB Cluster transitions, including stale-owner checks, read-back,
   recovery verification, and one-device-at-a-time Cluster membership editing
+- Independent **Lighting → RGB Cluster…** entry with the Cluster's own effect
+  catalog, brightness, Apply/Revert and retained drafts. Its conditional
+  `GET/PUT /api/v1/lighting/cluster` contract verifies saved settings and renderer
+  progress; compatible backend deployment and physical acceptance are pending.
+  See [the G1 contract](docs/CLUSTER_SCENE.md) and
+  [G0 coverage / remaining controls](docs/G0_CONTROL_INVENTORY.md).
 - Legacy response normalization for product-specific hub, keyboard, mouse, and
   other device payloads
 - Read-only live CPU, GPU, coolant, fan/pump RPM, firmware, battery, channel,
@@ -163,7 +173,8 @@ python3 -m unittest discover -s prototype-plasma/tests -v
 
 Demo hardware values and local control previews reset when the application exits.
 Live writes include published labels, capability-authorized lighting assignment,
-ownership and runtime operations, and existing saved fan curves. The client
+ownership and runtime operations, Cluster scene commands on compatible builds,
+and existing saved fan curves. The client
 exposes no generic mutation method. Input/display configuration,
 global profiles, automations, integration setup and administration remain
 unimplemented; Live mode shows reported state or an availability explanation.
@@ -192,9 +203,9 @@ Device behavior, validation, safety policy, and persistent state stay in the
 service. QML consumes normalized Qt properties and does not construct URLs or
 decode arbitrary JSON.
 
-The source-derived production plan is documented in:
+Architecture and API references:
 
-- [Backend integration plan](docs/BACKEND_INTEGRATION_PLAN.md)
+- [Backend integration reference](docs/BACKEND_INTEGRATION_PLAN.md)
 - [Complete backend route inventory](docs/BACKEND_ROUTE_INVENTORY.md)
 - [Versioned read contract](docs/CONTRACT_V1.md)
 
@@ -216,6 +227,4 @@ and full-profile read-back. Pump curves and assignments are preserved. The
 existing deployed graph-profile API is used; no backend restart is required.
 See [Cooling curve behavior and limits](docs/COOLING_CURVES.md).
 
-## Headset audio
-
-The [VOID ELITE audio slice](docs/AUDIO_CONTROLS.md) adds guarded sidetone, battery and a separate unprivileged session EQ helper. A compatible backend must be deployed for sidetone/battery; EQ stays bypassed until Apply EQ.
+The [VOID ELITE audio controls](docs/AUDIO_CONTROLS.md) provide sidetone, battery and a separate user-session ten-band EQ helper.

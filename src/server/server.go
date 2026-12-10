@@ -2632,6 +2632,8 @@ func setRoutes() http.Handler {
 	r.Handle("/static/", http.StripPrefix("/static/", fs))
 
 	handleFunc(r, "/api/v1/lighting/runtime", http.MethodGet, getLightingRuntime)
+	handleFunc(r, "/api/v1/lighting/cluster", http.MethodGet, getClusterScene)
+	r.HandleFunc("PUT /api/v1/lighting/cluster", boundedHandler(putClusterScene, lightingMutationGate, 3*time.Second))
 	handleFunc(r, "/api/v1/lighting/recover", http.MethodPut, recoverLighting)
 	r.HandleFunc("PUT /api/v1/lighting/identify", identifyLighting)
 	r.HandleFunc("DELETE /api/v1/lighting/identify", cancelIdentification)
