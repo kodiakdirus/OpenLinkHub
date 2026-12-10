@@ -1,5 +1,8 @@
 # Guarded lighting command design
 
+Technical design reference for [G2 / #12](https://github.com/kodiakdirus/OpenLinkHub/issues/12).
+Runtime recovery and hardware-memory visibility remain in [#1](https://github.com/kodiakdirus/OpenLinkHub/issues/1).
+
 **Status:** Assignment checkpoint implemented for capability-authorized iCUE
 LINK System Hub channels. Identification remains design-only.
 
@@ -204,22 +207,14 @@ file paths.
 - `failed-restore-unverified` cannot be dismissed as success and links to
   recovery guidance.
 
-## Implementation checkpoints
+## Live acceptance boundary
 
-1. Extend normalized target identity and capability publication with fixtures
-   and Go tests; keep operations read-only.
-2. Add a fake dispatcher and server tests for assignment validation, no-op,
-   stale revision, driver failure, read-back, and recovery outcomes.
-3. Connect the assignment route and Plasma adapter behind the published
-   operation; perform no live hardware test.
-4. Add the transient driver interface, fake lease manager, timeout/cancel tests,
-   and client UI behavior; keep real drivers non-identifiable by default.
-5. Review the UI and recovery presentation in Demo/fake mode.
-6. Prepare a separate, explicitly authorized live plan using one known channel,
-   a byte-for-byte profile backup, exact before/after reads, a short identify
-   lease, one reversible assignment, cooling/input validation, and full backout.
+The implementation sequence is tracked in #12. A live acceptance batch requires
+one known channel, a byte-for-byte profile backup, exact before/after reads,
+an explicitly supported short identify lease, one reversible assignment,
+cooling/input validation and full backout. This design does not authorize the
+batch or publish an operation that a driver cannot verify.
 
-No later checkpoint is authorized merely by accepting this design.
 When a device reports that OpenRGB integration or RGB Cluster control is
 active, its physical lighting targets remain visible but do not publish
 `assign-profile`. The target description identifies the controlling subsystem;

@@ -22,6 +22,7 @@ from PyQt6.QtNetwork import (
 )
 
 from .cooling import backup_profile, catalog, fan_points
+from .cluster_scene import ClusterSceneController
 from .preferences import Preferences
 from .application import APP_ID, APP_NAME, VERSION, PROJECT_URL, ISSUES_URL
 from .diagnostics import report
@@ -105,6 +106,11 @@ class BackendController(QObject):
         self._overview_metrics: list[dict[str, Any]] = []
         self._cooling_zones: list[dict[str, Any]] = []
         self._zone_values: dict[str, str] = {}
+        self._cluster_scene = ClusterSceneController(self)
+
+    @pyqtProperty(QObject, constant=True)
+    def clusterScene(self):
+        return self._cluster_scene
 
     @pyqtProperty(QObject, constant=True)
     def preferences(self):
@@ -518,6 +524,9 @@ class BackendController(QObject):
         normalized = mode.strip().casefold()
         if normalized not in {"demo", "live"} or normalized == self._mode:
             return
+        if self._cluster_scene.busy or self._cluster_scene.dirty:
+            return
+        self._cluster_scene.reset()
         self._cooling_epoch += 1
         self._cooling_busy = False
         self._cooling_profiles = {}

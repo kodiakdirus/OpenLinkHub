@@ -3,11 +3,13 @@
 Snapshot source: `src/server/server.go` on the current implementation branch.
 `tests/test_route_inventory.py` verifies the documented count and coverage.
 
-This is the planning coverage baseline for the native Plasma client. Dynamic
+This is the API coverage reference for the native Plasma client. Workstream
+ownership is indexed from [roadmap #14](https://github.com/kodiakdirus/OpenLinkHub/issues/14);
+the inventory records endpoint semantics, not delivery status. Dynamic
 suffixes such as a device serial, profile name, macro ID, or key ID are implied
 by routes ending in `/`.
 
-Count: 172 `/api` registrations: 46 `GET`, 107 `POST`, 12 `PUT`, and 7 `DELETE`.
+Count: 174 `/api` registrations: 47 `GET`, 107 `POST`, 13 `PUT`, and 7 `DELETE`.
 `GET /api/metrics` is registered only when metrics are enabled.
 
 ## Service, overview, and monitoring
@@ -65,6 +67,9 @@ Count: 172 `/api` registrations: 46 `GET`, 107 `POST`, 12 `PUT`, and 7 `DELETE`.
 - `POST /api/psu/speed` — PSU fan mode.
 
 ## Lighting, RGB topology, and scheduling
+
+- `GET /api/v1/lighting/cluster` — Cluster-specific effect library, brightness, membership and conditional-save revision.
+- `PUT /api/v1/lighting/cluster` — save existing Cluster effect and brightness together, with lifecycle revision checking, atomic profile persistence and renderer observation.
 
 - `GET /api/color/` — list or read device RGB data.
 - `GET /api/color/zone/` — read zone color.
@@ -223,12 +228,10 @@ Count: 172 `/api` registrations: 46 `GET`, 107 `POST`, 12 `PUT`, and 7 `DELETE`.
 These are part of capability coverage even though they are not additional
 registered API routes:
 
-- service build/version and system information are rendered into HTML, but lack
-  normalized JSON reads;
-- current scheduler state is rendered into HTML, while JSON exposes only its
-  write;
-- custom LCD profile inventory is rendered into HTML, while JSON exposes upload
-  and mutation;
+- legacy service build/version and scheduler reads were HTML-only; the additive
+  versioned service/snapshot routes now expose normalized summaries;
+- the versioned snapshot includes LCD state; complete custom LCD editor inventory,
+  per-family limits and upload/mutation verification still need native contracts;
 - configuration controls include sensor sources, resume delay, memory/SMBus,
   GPU selection, logging, graph profiles, OpenRGB target server, virtual
   gamepad, motherboard PWM, metrics, frontend, and listener settings, but there

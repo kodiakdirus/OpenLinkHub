@@ -1,7 +1,11 @@
 # Backend organization audit
 
 **Status:** Source audit completed 2026-08-05. This document changes no
-runtime behavior and authorizes no hardware operation.
+runtime behavior and authorizes no hardware operation. Findings and source
+locations describe that dated audit, not a fresh assessment of every current
+implementation. Follow-up work is tracked in
+[#13](https://github.com/kodiakdirus/OpenLinkHub/issues/13), under
+[roadmap #14](https://github.com/kodiakdirus/OpenLinkHub/issues/14).
 
 ## Decision
 
@@ -10,11 +14,10 @@ packages, single hardware authority, existing Web client, and additive v1
 contract are assets worth preserving. The backend is **not** a sensible
 rewrite candidate.
 
-One small structural prerequisite should precede guarded lighting writes:
-introduce a typed application-service boundary for lighting and keep legacy
-reflection behind an adapter. Broader route, persistence, and driver cleanup
-belongs on the Horizon and should be migrated feature-by-feature only when
-touched.
+The audit recommended a typed application-service boundary for lighting with
+legacy reflection behind an adapter. The subsequent guarded lighting contract
+is documented in [CONTRACT_V1.md](CONTRACT_V1.md). Broader cleanup is owned by
+#13 and is applied feature by feature when touched.
 
 ## Current execution path
 
@@ -161,41 +164,14 @@ product drivers + persistence + hardware
 may consume its published target identities and operations, but QML and HTTP
 handlers must not supply raw driver method names or guess identifiers.
 
-## Prerequisite for the guarded lighting slice
+## Follow-up ownership
 
-Before adding `PUT /api/v1/lighting/assignment`:
-
-1. Add a small `LightingService` and inject it into the v1 handler.
-2. Define typed `InventoryReader` and `LightingAssigner` ports for only the
-   published `device` and `channel:<id>` scopes.
-3. Put reflection, legacy integer-result normalization, and panic containment
-   in one adapter.
-4. Move revision locking, target/profile authorization, no-op detection,
-   read-back verification, and recovery orchestration into the service.
-5. Add a locked device inventory snapshot that cannot leak the mutable global
-   map.
-6. Test the service with fakes before connecting the adapter; keep real
-   hardware unauthorized during this checkpoint.
-
-The transient identify operation should use a separate typed
-`LightingIdentifier` port and lease manager. It must not be simulated by the
-persistent legacy RGB assignment method.
-
-## Horizon cleanup program
-
-The following work is sensible but does not block the narrow lighting seam:
-
-- split legacy route registration and request processors by domain without
-  changing the public API;
-- replace the catch-all payload with route-specific types when a route is
-  versioned or materially changed;
-- migrate reflection one operation/family at a time behind typed adapters;
-- define an atomic persistence result and recovery contract;
-- extract shared driver lifecycle helpers only where equivalence is tested;
-- add registry race tests, fake-device application tests, and command latency
-  observability;
-- standardize errors and HTTP status behavior in versioned endpoints while
-  retaining legacy compatibility.
+The former prerequisite checklist and Horizon cleanup program were reconciled
+into [#13](https://github.com/kodiakdirus/OpenLinkHub/issues/13). Recheck the
+current typed lighting and inventory seams before proposing another change;
+this historical audit is evidence, not an instruction to repeat completed work.
+Transient identification uses its own lease/recovery boundary; see
+[LIGHTING_RUNTIME.md](LIGHTING_RUNTIME.md) and [#1](https://github.com/kodiakdirus/OpenLinkHub/issues/1).
 
 ## Non-goals
 
@@ -209,9 +185,9 @@ The following work is sensible but does not block the narrow lighting seam:
 
 ## Validation and backout
 
-The audit is based on static source inspection and the already passing v1 and
-Plasma test suites. The recommended prerequisite is accepted only when fake
-service tests prove stale rejection, target authorization, no-op behavior,
+The audit was based on static source inspection and the then-passing v1 and
+Plasma test suites. A structural change requires fake
+service tests that prove stale rejection, target authorization, no-op behavior,
 driver rejection, read-back success, recovery success, and unverified recovery
 without hardware access.
 

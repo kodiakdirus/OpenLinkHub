@@ -1,5 +1,9 @@
 # OpenLinkHub Plasma 0.1.0a2 — community alpha
 
+Draft release notes. Publication and remaining acceptance are tracked in
+[#9](https://github.com/kodiakdirus/OpenLinkHub/issues/9); this file is not a
+record of a published release.
+
 An independently installable Qt/Kirigami desktop client for OpenLinkHub.
 
 This alpha adds optional backend setup under Service and a quiet, dismissible

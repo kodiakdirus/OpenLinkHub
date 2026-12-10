@@ -127,7 +127,25 @@ ApplicationWindow {
         } else if (activeCurveEditor && activeCurveEditor.dirty) {
             event.accepted = false
             activeCurveEditor.requestClose(true)
+        } else if (backendClient.clusterScene.dirty) {
+            event.accepted = false
+            clusterExitDialog.open()
         }
+    }
+
+    function openClusterScene() { clusterSceneDialog.open() }
+    ClusterSceneDialog { id: clusterSceneDialog; shell: root }
+    Dialog {
+        id: clusterExitDialog
+        objectName: "clusterExitDialog"
+        parent: Overlay.overlay
+        anchors.centerIn: parent
+        title: "Unsaved Cluster changes"
+        width: Math.min(480, parent.width - 48)
+        modal: true
+        standardButtons: Dialog.Discard | Dialog.Cancel
+        contentItem: Label { text: "Discard the Cluster draft and close OpenLinkHub?"; color: root.primaryText }
+        onDiscarded: { root.backendClient.clusterScene.discard(); root.close() }
     }
 
     Connections {
@@ -1362,7 +1380,7 @@ ApplicationWindow {
                         valueRole: "key"
                         currentIndex: root.backendClient.mode === "live" ? 1 : 0
                         Layout.preferredWidth: 108
-                        enabled: !root.backendClient.commandBusy && !root.backendClient.coolingBusy
+                        enabled: !root.backendClient.commandBusy && !root.backendClient.coolingBusy && !root.backendClient.clusterScene.dirty
                         onActivated: {
                             root.backendClient.setMode(currentValue)
                             root.savePreference("mode", currentValue)

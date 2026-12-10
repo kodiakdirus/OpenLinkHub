@@ -77,6 +77,7 @@ Panel {
         anchors.centerIn: parent
         title: "Restart the saved Cluster scene?"
         width: Math.min(480, parent.width - 48)
+        height: Math.min(240, parent.height - 48)
         modal: true
         standardButtons: Dialog.Ok | Dialog.Cancel
         onAccepted: card.shell.backendClient.recoverLighting()

@@ -1,0 +1,2649 @@
+{
+  "baseline": "5bf095c1 plus G1 working changes",
+  "sources": [
+    {
+      "source": "qml/Main.qml",
+      "gate": "G0",
+      "interactiveControls": 5,
+      "disposition": "Presentation persistence, navigation, mode selection, search and draft close protection work; literal control() definitions below are Demo previews."
+    },
+    {
+      "source": "qml/components/BackendSetupDialog.qml",
+      "gate": "I3",
+      "interactiveControls": 3,
+      "disposition": "Connection checking and guide link work; installation is explicitly unavailable."
+    },
+    {
+      "source": "qml/components/BackendSetupNotice.qml",
+      "gate": "I3",
+      "interactiveControls": 2,
+      "disposition": "Working dismissible reminder and setup navigation; no installer."
+    },
+    {
+      "source": "qml/components/ClusterSceneControls.qml",
+      "gate": "G1",
+      "interactiveControls": 5,
+      "disposition": "Effect/brightness typed read-write implementation; real deployment and physical acceptance pending."
+    },
+    {
+      "source": "qml/components/ClusterSceneDialog.qml",
+      "gate": "G1",
+      "interactiveControls": 2,
+      "disposition": "Working Cluster entry and membership access; retains draft on close."
+    },
+    {
+      "source": "qml/components/ControlRow.qml",
+      "gate": "G0",
+      "interactiveControls": 4,
+      "disposition": "Generic Demo controls mark local dirty state. Live capability cards use stats only; no generic hardware writes."
+    },
+    {
+      "source": "qml/components/CoolingCurve.qml",
+      "gate": "G3",
+      "interactiveControls": 0,
+      "disposition": "Curve renderer; live editor handles validated fan-only draft/save. Broader cooling writes are missing."
+    },
+    {
+      "source": "qml/components/CoolingProfilesDialog.qml",
+      "gate": "G3",
+      "interactiveControls": 11,
+      "disposition": "Demo-only profile editing."
+    },
+    {
+      "source": "qml/components/DeviceLabelDialog.qml",
+      "gate": "G0",
+      "interactiveControls": 4,
+      "disposition": "Working guarded labels only on published device/channel targets."
+    },
+    {
+      "source": "qml/components/IconSlot.qml",
+      "gate": "G0",
+      "interactiveControls": 0,
+      "disposition": "Presentation-only component; no hardware or administrative operation."
+    },
+    {
+      "source": "qml/components/LightingClusterEditor.qml",
+      "gate": "G1",
+      "interactiveControls": 2,
+      "disposition": "Scene controls and runtime fallback plus guarded membership; parameter editing remains G2."
+    },
+    {
+      "source": "qml/components/LightingClusterMembersDialog.qml",
+      "gate": "G0",
+      "interactiveControls": 3,
+      "disposition": "Working one-device-at-a-time transitions on published ownership capabilities."
+    },
+    {
+      "source": "qml/components/LightingDeviceEditor.qml",
+      "gate": "G2",
+      "interactiveControls": 12,
+      "disposition": "Existing LINK assignment works; parameter widgets are labeled local/read-only. Profile parameter writes are missing."
+    },
+    {
+      "source": "qml/components/LightingOwnershipCard.qml",
+      "gate": "G0",
+      "interactiveControls": 2,
+      "disposition": "Working reported owner, runtime scene and navigation to guarded ownership editor."
+    },
+    {
+      "source": "qml/components/LightingOwnershipDialog.qml",
+      "gate": "G0",
+      "interactiveControls": 1,
+      "disposition": "Working reviewed whole-device controller changes on published families."
+    },
+    {
+      "source": "qml/components/LightingRuntimeCard.qml",
+      "gate": "G0",
+      "interactiveControls": 4,
+      "disposition": "Working status, saved renderer recovery and leased identification where advertised."
+    },
+    {
+      "source": "qml/components/LightingSceneDialog.qml",
+      "gate": "G2",
+      "interactiveControls": 11,
+      "disposition": "Demo-only scene composition."
+    },
+    {
+      "source": "qml/components/LiveCoolingProfilesDialog.qml",
+      "gate": "G3",
+      "interactiveControls": 9,
+      "disposition": "Working legacy existing fan-curve save/backup/read-back; create/delete, pumps and atomic conditional backend save are missing."
+    },
+    {
+      "source": "qml/components/NavItem.qml",
+      "gate": "G0",
+      "interactiveControls": 0,
+      "disposition": "Presentation-only component; no hardware or administrative operation."
+    },
+    {
+      "source": "qml/components/Panel.qml",
+      "gate": "G0",
+      "interactiveControls": 0,
+      "disposition": "Presentation-only component; no hardware or administrative operation."
+    },
+    {
+      "source": "qml/components/PanelHeader.qml",
+      "gate": "G0",
+      "interactiveControls": 0,
+      "disposition": "Presentation-only component; no hardware or administrative operation."
+    },
+    {
+      "source": "qml/components/SensorExportDialog.qml",
+      "gate": "G7",
+      "interactiveControls": 4,
+      "disposition": "Demo-only sensor selection; exporter is missing."
+    },
+    {
+      "source": "qml/components/StatusBadge.qml",
+      "gate": "G0",
+      "interactiveControls": 0,
+      "disposition": "Presentation-only component; no hardware or administrative operation."
+    },
+    {
+      "source": "qml/components/WorkspaceCapabilityCard.qml",
+      "gate": "G0",
+      "interactiveControls": 0,
+      "disposition": "Read-only live capability state with explicit missing-data messages."
+    },
+    {
+      "source": "qml/pages/CoolingPage.qml",
+      "gate": "G3",
+      "interactiveControls": 10,
+      "disposition": "Live telemetry and existing fan-curve editor; assignment and advanced options remain Demo."
+    },
+    {
+      "source": "qml/pages/DevicePage.qml",
+      "gate": "G0",
+      "interactiveControls": 9,
+      "disposition": "Working capability tabs and labels; domain-specific live controls delegate to listed components."
+    },
+    {
+      "source": "qml/pages/DevicesPage.qml",
+      "gate": "G0",
+      "interactiveControls": 3,
+      "disposition": "Working inventory, selection, search and device navigation."
+    },
+    {
+      "source": "qml/pages/FeatureWorkspace.qml",
+      "gate": "G0",
+      "interactiveControls": 7,
+      "disposition": "Routes live domains to dedicated workspaces; generic control groups are Demo previews."
+    },
+    {
+      "source": "qml/pages/IntegrationsPage.qml",
+      "gate": "G7",
+      "interactiveControls": 4,
+      "disposition": "Demo integration controls; live service integrations remain read-only."
+    },
+    {
+      "source": "qml/pages/LightingPage.qml",
+      "gate": "G2",
+      "interactiveControls": 11,
+      "disposition": "Demo scene editing/layout; live Lighting uses LiveDeviceWorkspace."
+    },
+    {
+      "source": "qml/pages/LiveDeviceWorkspace.qml",
+      "gate": "G1",
+      "interactiveControls": 4,
+      "disposition": "Live Lighting editors and independent Cluster entry; Input/Audio/Displays are explicit read-only cards until G4/G5."
+    },
+    {
+      "source": "qml/pages/LiveServiceWorkspace.qml",
+      "gate": "G6",
+      "interactiveControls": 3,
+      "disposition": "Live profiles/automations are explicit unimplemented pages; integrations are read-only until G7."
+    },
+    {
+      "source": "qml/pages/OverviewPage.qml",
+      "gate": "G0",
+      "interactiveControls": 3,
+      "disposition": "Working telemetry, links and presentation layout; global active profile requires G6."
+    },
+    {
+      "source": "qml/pages/ProfilesPage.qml",
+      "gate": "G6",
+      "interactiveControls": 26,
+      "disposition": "Demo composition/import/export/launch-rule concepts only; activation unavailable in Live."
+    },
+    {
+      "source": "qml/pages/ServicePage.qml",
+      "gate": "G7",
+      "interactiveControls": 12,
+      "disposition": "Working appearance, diagnostics and setup guidance. Installation requires I3; service administration requires G7."
+    }
+  ],
+  "demoControls": [
+    {
+      "title": "Connection",
+      "description": "Transport state",
+      "kind": "stat",
+      "context": "device overview",
+      "tab": "Overview",
+      "gate": "G0",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Firmware",
+      "description": "Reported device firmware",
+      "kind": "stat",
+      "context": "device overview",
+      "tab": "Overview",
+      "gate": "G0",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Active device snapshot",
+      "description": "Purpose-specific device state",
+      "kind": "choice",
+      "context": "device overview",
+      "tab": "Overview",
+      "gate": "G6",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Identify device",
+      "description": "Flash supported lighting zones",
+      "kind": "action",
+      "context": "device overview",
+      "tab": "Overview",
+      "gate": "G0",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Save snapshot",
+      "description": "Store current mock presentation",
+      "kind": "action",
+      "context": "device overview",
+      "tab": "Overview",
+      "gate": "G6",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Radiator fans",
+      "description": "Channels 13, 14, and 17",
+      "kind": "choice",
+      "context": "device:hub",
+      "tab": "Cooling",
+      "gate": "G3",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Case airflow",
+      "description": "Channels 15, 16, and 18",
+      "kind": "choice",
+      "context": "device:hub",
+      "tab": "Cooling",
+      "gate": "G3",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Pump",
+      "description": "Channel 2",
+      "kind": "choice",
+      "context": "device:hub",
+      "tab": "Cooling",
+      "gate": "G3",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Critical coolant override",
+      "description": "All outputs switch to failsafe",
+      "kind": "stat",
+      "context": "device:hub",
+      "tab": "Cooling",
+      "gate": "G3",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Failsafe output",
+      "description": "Critical-temperature response",
+      "kind": "stat",
+      "context": "device:hub",
+      "tab": "Cooling",
+      "gate": "G3",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Active scene",
+      "description": "All attached RGB devices",
+      "kind": "choice",
+      "context": "device:hub",
+      "tab": "Lighting",
+      "gate": "G2",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Brightness",
+      "description": "Global hub output",
+      "kind": "slider",
+      "context": "device:hub",
+      "tab": "Lighting",
+      "gate": "G2",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Hardware lighting",
+      "description": "Used outside active software control",
+      "kind": "toggle",
+      "context": "device:hub",
+      "tab": "Lighting",
+      "gate": "G2",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Port 1",
+      "description": "Pump, radiator fans, LCD",
+      "kind": "stat",
+      "context": "device:hub",
+      "tab": "Topology",
+      "gate": "G2",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Port 2",
+      "description": "Case fans",
+      "kind": "stat",
+      "context": "device:hub",
+      "tab": "Topology",
+      "gate": "G2",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Arrange devices",
+      "description": "Edit physical order",
+      "kind": "action",
+      "context": "device:hub",
+      "tab": "Topology",
+      "gate": "G2",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Link adapter",
+      "description": "External lighting bridge",
+      "kind": "toggle",
+      "context": "device:hub",
+      "tab": "Topology",
+      "gate": "G2",
+      "status": "demo-preview"
+    },
+    {
+      "title": "External device type",
+      "description": "Mock ARGB definition",
+      "kind": "choice",
+      "context": "device:hub",
+      "tab": "Topology",
+      "gate": "G2",
+      "status": "demo-preview"
+    },
+    {
+      "title": "LED amount",
+      "description": "Addressable LED count",
+      "kind": "slider",
+      "context": "device:hub",
+      "tab": "Topology",
+      "gate": "G2",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Coolant temperature",
+      "description": "TITAN sensor",
+      "kind": "stat",
+      "context": "device:hub",
+      "tab": "Sensors",
+      "gate": "G3",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Temperature probe 1",
+      "description": "Unassigned probe",
+      "kind": "stat",
+      "context": "device:hub",
+      "tab": "Sensors",
+      "gate": "G3",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Temperature probe 2",
+      "description": "Unassigned probe",
+      "kind": "stat",
+      "context": "device:hub",
+      "tab": "Sensors",
+      "gate": "G3",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Create probe",
+      "description": "Expose a source to cooling and lighting",
+      "kind": "action",
+      "context": "device:hub",
+      "tab": "Sensors",
+      "gate": "G3",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Operating mode",
+      "description": "Mock pump mode",
+      "kind": "choice",
+      "context": "device:titan",
+      "tab": "Cooling",
+      "gate": "G3",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Minimum output",
+      "description": "Device-specific safe floor",
+      "kind": "slider",
+      "context": "device:titan",
+      "tab": "Cooling",
+      "gate": "G3",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Control source",
+      "description": "Recommended source",
+      "kind": "choice",
+      "context": "device:titan",
+      "tab": "Cooling",
+      "gate": "G3",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Cooling curve",
+      "description": "Channels 13, 14, and 17",
+      "kind": "choice",
+      "context": "device:titan",
+      "tab": "Cooling",
+      "gate": "G3",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Zero RPM",
+      "description": "Unavailable for this pump",
+      "kind": "stat",
+      "context": "device:titan",
+      "tab": "Cooling",
+      "gate": "G3",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Display mode",
+      "description": "Active LCD layout",
+      "kind": "choice",
+      "context": "device:titan",
+      "tab": "Display",
+      "gate": "G5",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Brightness",
+      "description": "LCD panel brightness",
+      "kind": "slider",
+      "context": "device:titan",
+      "tab": "Display",
+      "gate": "G5",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Rotation",
+      "description": "Panel orientation",
+      "kind": "choice",
+      "context": "device:titan",
+      "tab": "Display",
+      "gate": "G5",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Image library",
+      "description": "JPG, BMP, WebP, and GIF",
+      "kind": "action",
+      "context": "device:titan",
+      "tab": "Display",
+      "gate": "G5",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Custom profile",
+      "description": "Arcs, sensors, spacing, and colors",
+      "kind": "action",
+      "context": "device:titan",
+      "tab": "Display",
+      "gate": "G5",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Effect",
+      "description": "Pump-cover lighting",
+      "kind": "choice",
+      "context": "device:titan",
+      "tab": "Lighting",
+      "gate": "G2",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Brightness",
+      "description": "RGB output",
+      "kind": "slider",
+      "context": "device:titan",
+      "tab": "Lighting",
+      "gate": "G2",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Coolant",
+      "description": "Liquid temperature",
+      "kind": "stat",
+      "context": "device:titan",
+      "tab": "Sensors",
+      "gate": "G3",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Pump",
+      "description": "Current speed",
+      "kind": "stat",
+      "context": "device:titan",
+      "tab": "Sensors",
+      "gate": "G3",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Protection",
+      "description": "Critical override",
+      "kind": "stat",
+      "context": "device:titan",
+      "tab": "Sensors",
+      "gate": "G3",
+      "status": "demo-preview"
+    },
+    {
+      "title": "G1",
+      "description": "Current assignment",
+      "kind": "choice",
+      "context": "device:keyboard",
+      "tab": "Keys",
+      "gate": "G4",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Control dial",
+      "description": "Dial action",
+      "kind": "choice",
+      "context": "device:keyboard",
+      "tab": "Keys",
+      "gate": "G4",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Assignment browser",
+      "description": "Inspect every assignable key",
+      "kind": "action",
+      "context": "device:keyboard",
+      "tab": "Keys",
+      "gate": "G4",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Macro library",
+      "description": "Delays, repeats, text, and release actions",
+      "kind": "action",
+      "context": "device:keyboard",
+      "tab": "Keys",
+      "gate": "G4",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Actuation point",
+      "description": "Primary key press",
+      "kind": "slider",
+      "context": "device:keyboard",
+      "tab": "Actuation",
+      "gate": "G4",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Rapid trigger",
+      "description": "Dynamic reset behavior",
+      "kind": "toggle",
+      "context": "device:keyboard",
+      "tab": "Actuation",
+      "gate": "G4",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Secondary actuation",
+      "description": "Second action deeper in travel",
+      "kind": "toggle",
+      "context": "device:keyboard",
+      "tab": "Actuation",
+      "gate": "G4",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Mode",
+      "description": "SOCD handling",
+      "kind": "choice",
+      "context": "device:keyboard",
+      "tab": "Actuation",
+      "gate": "G4",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Indicator color",
+      "description": "FlashTap status",
+      "kind": "color",
+      "context": "device:keyboard",
+      "tab": "Actuation",
+      "gate": "G4",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Active effect",
+      "description": "Keyboard surface",
+      "kind": "choice",
+      "context": "device:keyboard",
+      "tab": "Lighting",
+      "gate": "G2",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Brightness",
+      "description": "Keyboard LEDs",
+      "kind": "slider",
+      "context": "device:keyboard",
+      "tab": "Lighting",
+      "gate": "G2",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Open key canvas",
+      "description": "Per-key editor",
+      "kind": "action",
+      "context": "device:keyboard",
+      "tab": "Lighting",
+      "gate": "G2",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Polling rate",
+      "description": "USB or wireless report rate",
+      "kind": "choice",
+      "context": "device:keyboard",
+      "tab": "Performance",
+      "gate": "G4",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Debounce",
+      "description": "Key filtering",
+      "kind": "choice",
+      "context": "device:keyboard",
+      "tab": "Performance",
+      "gate": "G4",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Disable Windows key",
+      "description": "Gaming lockout",
+      "kind": "toggle",
+      "context": "device:keyboard",
+      "tab": "Performance",
+      "gate": "G4",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Disable Alt+Tab",
+      "description": "Gaming lockout",
+      "kind": "toggle",
+      "context": "device:keyboard",
+      "tab": "Performance",
+      "gate": "G4",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Active profile",
+      "description": "Current keyboard state",
+      "kind": "choice",
+      "context": "device:keyboard",
+      "tab": "Profiles",
+      "gate": "G6",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Save as new",
+      "description": "Duplicate the current mock state",
+      "kind": "action",
+      "context": "device:keyboard",
+      "tab": "Profiles",
+      "gate": "G6",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Button 1",
+      "description": "Primary button",
+      "kind": "stat",
+      "context": "device:mouse",
+      "tab": "Buttons",
+      "gate": "G4",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Side button 1",
+      "description": "Current assignment",
+      "kind": "choice",
+      "context": "device:mouse",
+      "tab": "Buttons",
+      "gate": "G4",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Assignment browser",
+      "description": "Review all supported buttons",
+      "kind": "action",
+      "context": "device:mouse",
+      "tab": "Buttons",
+      "gate": "G4",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Active DPI",
+      "description": "Current sensitivity",
+      "kind": "slider",
+      "context": "device:mouse",
+      "tab": "DPI",
+      "gate": "G4",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Sniper DPI",
+      "description": "Momentary precision stage",
+      "kind": "slider",
+      "context": "device:mouse",
+      "tab": "DPI",
+      "gate": "G4",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Indicator color",
+      "description": "Active DPI stage",
+      "kind": "color",
+      "context": "device:mouse",
+      "tab": "DPI",
+      "gate": "G4",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Effect",
+      "description": "Four lighting zones",
+      "kind": "choice",
+      "context": "device:mouse",
+      "tab": "Lighting",
+      "gate": "G2",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Brightness",
+      "description": "Mouse LEDs",
+      "kind": "slider",
+      "context": "device:mouse",
+      "tab": "Lighting",
+      "gate": "G2",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Polling rate",
+      "description": "USB report rate",
+      "kind": "choice",
+      "context": "device:mouse",
+      "tab": "Performance",
+      "gate": "G4",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Angle snapping",
+      "description": "Straight-line correction",
+      "kind": "toggle",
+      "context": "device:mouse",
+      "tab": "Performance",
+      "gate": "G4",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Motion sync",
+      "description": "Sensor synchronization",
+      "kind": "toggle",
+      "context": "device:mouse",
+      "tab": "Performance",
+      "gate": "G4",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Lift height",
+      "description": "Tracking cutoff",
+      "kind": "choice",
+      "context": "device:mouse",
+      "tab": "Performance",
+      "gate": "G4",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Sleep timeout",
+      "description": "Idle power behavior",
+      "kind": "choice",
+      "context": "device:mouse",
+      "tab": "Power",
+      "gate": "G4",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Equalizer",
+      "description": "Active audio curve",
+      "kind": "choice",
+      "context": "device:headset",
+      "tab": "Audio",
+      "gate": "G5",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Noise cancellation",
+      "description": "Supported headset mode",
+      "kind": "choice",
+      "context": "device:headset",
+      "tab": "Audio",
+      "gate": "G5",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Sidetone",
+      "description": "Microphone monitoring",
+      "kind": "slider",
+      "context": "device:headset",
+      "tab": "Audio",
+      "gate": "G5",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Mute indicator",
+      "description": "Lighting indicator",
+      "kind": "toggle",
+      "context": "device:headset",
+      "tab": "Audio",
+      "gate": "G5",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Wheel",
+      "description": "Primary wheel action",
+      "kind": "choice",
+      "context": "device:headset",
+      "tab": "Buttons",
+      "gate": "G4",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Multi-function button",
+      "description": "Current assignment",
+      "kind": "choice",
+      "context": "device:headset",
+      "tab": "Buttons",
+      "gate": "G4",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Effect",
+      "description": "Active headset lighting",
+      "kind": "choice",
+      "context": "device:headset",
+      "tab": "Lighting",
+      "gate": "G2",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Brightness",
+      "description": "Earcup LEDs",
+      "kind": "slider",
+      "context": "device:headset",
+      "tab": "Lighting",
+      "gate": "G2",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Battery level",
+      "description": "Mock telemetry",
+      "kind": "stat",
+      "context": "device:headset",
+      "tab": "Power",
+      "gate": "G5",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Sleep timeout",
+      "description": "Idle headset sleep",
+      "kind": "choice",
+      "context": "device:headset",
+      "tab": "Power",
+      "gate": "G5",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Paddle 1",
+      "description": "Current assignment",
+      "kind": "choice",
+      "context": "device:controller",
+      "tab": "Controls",
+      "gate": "G4",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Paddle 2",
+      "description": "Current assignment",
+      "kind": "choice",
+      "context": "device:controller",
+      "tab": "Controls",
+      "gate": "G4",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Assignment browser",
+      "description": "Review all controls",
+      "kind": "action",
+      "context": "device:controller",
+      "tab": "Controls",
+      "gate": "G4",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Horizontal sensitivity",
+      "description": "X axis",
+      "kind": "slider",
+      "context": "device:controller",
+      "tab": "Analog",
+      "gate": "G4",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Vertical sensitivity",
+      "description": "Y axis",
+      "kind": "slider",
+      "context": "device:controller",
+      "tab": "Analog",
+      "gate": "G4",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Inner dead zone",
+      "description": "Minimum response",
+      "kind": "slider",
+      "context": "device:controller",
+      "tab": "Analog",
+      "gate": "G4",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Response graph",
+      "description": "Edit analog curve",
+      "kind": "action",
+      "context": "device:controller",
+      "tab": "Analog",
+      "gate": "G4",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Left motor",
+      "description": "Low-frequency motor",
+      "kind": "slider",
+      "context": "device:controller",
+      "tab": "Vibration",
+      "gate": "G4",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Right motor",
+      "description": "High-frequency motor",
+      "kind": "slider",
+      "context": "device:controller",
+      "tab": "Vibration",
+      "gate": "G4",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Effect",
+      "description": "Controller lighting",
+      "kind": "choice",
+      "context": "device:controller",
+      "tab": "Lighting",
+      "gate": "G2",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Brightness",
+      "description": "Controller LEDs",
+      "kind": "slider",
+      "context": "device:controller",
+      "tab": "Lighting",
+      "gate": "G2",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Sleep timeout",
+      "description": "Controller idle time",
+      "kind": "choice",
+      "context": "device:controller",
+      "tab": "Power",
+      "gate": "G4",
+      "status": "demo-preview"
+    },
+    {
+      "title": "K100 AIR RGB",
+      "description": "Keyboard transport",
+      "kind": "stat",
+      "context": "device:receiver",
+      "tab": "Pairing",
+      "gate": "G4",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Virtuoso Wireless",
+      "description": "Headset transport",
+      "kind": "stat",
+      "context": "device:receiver",
+      "tab": "Pairing",
+      "gate": "G4",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Pair a device",
+      "description": "Start a mock pairing flow",
+      "kind": "action",
+      "context": "device:receiver",
+      "tab": "Pairing",
+      "gate": "G4",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Connection quality",
+      "description": "Mock link health",
+      "kind": "stat",
+      "context": "device:receiver",
+      "tab": "Wireless",
+      "gate": "G4",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Firmware",
+      "description": "Receiver firmware",
+      "kind": "stat",
+      "context": "device:receiver",
+      "tab": "Wireless",
+      "gate": "G4",
+      "status": "demo-preview"
+    },
+    {
+      "title": "K100 AIR RGB",
+      "description": "Keyboard battery",
+      "kind": "stat",
+      "context": "device:receiver",
+      "tab": "Battery",
+      "gate": "G4",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Virtuoso Wireless",
+      "description": "Headset battery",
+      "kind": "stat",
+      "context": "device:receiver",
+      "tab": "Battery",
+      "gate": "G4",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Active keyboard",
+      "description": "Capability-aware device",
+      "kind": "choice",
+      "context": "workspace:input",
+      "tab": "input",
+      "gate": "G4",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Key assignments",
+      "description": "Keys, modifiers, media, macros, and profile switching",
+      "kind": "action",
+      "context": "workspace:input",
+      "tab": "input",
+      "gate": "G4",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Polling rate",
+      "description": "Mock report rate",
+      "kind": "choice",
+      "context": "workspace:input",
+      "tab": "input",
+      "gate": "G4",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Sleep timeout",
+      "description": "Wireless idle behavior",
+      "kind": "choice",
+      "context": "workspace:input",
+      "tab": "input",
+      "gate": "G4",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Active mouse",
+      "description": "Capability-aware device",
+      "kind": "choice",
+      "context": "workspace:input",
+      "tab": "input",
+      "gate": "G4",
+      "status": "demo-preview"
+    },
+    {
+      "title": "DPI stages",
+      "description": "Sensitivity and stage colors",
+      "kind": "action",
+      "context": "workspace:input",
+      "tab": "input",
+      "gate": "G4",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Button mappings",
+      "description": "Buttons, macros, media, and profile switching",
+      "kind": "action",
+      "context": "workspace:input",
+      "tab": "input",
+      "gate": "G4",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Motion sync",
+      "description": "Sensor synchronization",
+      "kind": "toggle",
+      "context": "workspace:input",
+      "tab": "input",
+      "gate": "G4",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Virtual gamepad",
+      "description": "uinput-backed production capability",
+      "kind": "toggle",
+      "context": "workspace:input",
+      "tab": "input",
+      "gate": "G4",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Emulation",
+      "description": "Controller output mode",
+      "kind": "choice",
+      "context": "workspace:input",
+      "tab": "input",
+      "gate": "G4",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Analog graph",
+      "description": "Dead zones and response curves",
+      "kind": "action",
+      "context": "workspace:input",
+      "tab": "input",
+      "gate": "G4",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Macro library",
+      "description": "Delays, repeats, text, and release events",
+      "kind": "action",
+      "context": "workspace:input",
+      "tab": "input",
+      "gate": "G4",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Virtual keyboard",
+      "description": "Production backend capability",
+      "kind": "stat",
+      "context": "workspace:input",
+      "tab": "input",
+      "gate": "G4",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Virtual mouse",
+      "description": "Relative and absolute output",
+      "kind": "stat",
+      "context": "workspace:input",
+      "tab": "input",
+      "gate": "G4",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Output profile",
+      "description": "Current equalizer",
+      "kind": "choice",
+      "context": "workspace:audio",
+      "tab": "audio",
+      "gate": "G5",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Noise cancellation",
+      "description": "Device-dependent modes",
+      "kind": "choice",
+      "context": "workspace:audio",
+      "tab": "audio",
+      "gate": "G5",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Sidetone",
+      "description": "Microphone monitoring",
+      "kind": "slider",
+      "context": "workspace:audio",
+      "tab": "audio",
+      "gate": "G5",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Mute indicator",
+      "description": "Visual mute state",
+      "kind": "toggle",
+      "context": "workspace:audio",
+      "tab": "audio",
+      "gate": "G5",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Wheel behavior",
+      "description": "Primary wheel action",
+      "kind": "choice",
+      "context": "workspace:audio",
+      "tab": "audio",
+      "gate": "G5",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Sleep timeout",
+      "description": "Wireless idle behavior",
+      "kind": "choice",
+      "context": "workspace:audio",
+      "tab": "audio",
+      "gate": "G5",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Output device",
+      "description": "Mock production target",
+      "kind": "choice",
+      "context": "workspace:audio",
+      "tab": "audio",
+      "gate": "G5",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Virtual audio service",
+      "description": "Unavailable when the service runs only in system context",
+      "kind": "stat",
+      "context": "workspace:audio",
+      "tab": "audio",
+      "gate": "G5",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Now playing",
+      "description": "Mock MPRIS source",
+      "kind": "stat",
+      "context": "workspace:audio",
+      "tab": "audio",
+      "gate": "G5",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Playback controls",
+      "description": "Previous, play/pause, and next",
+      "kind": "action",
+      "context": "workspace:audio",
+      "tab": "audio",
+      "gate": "G5",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Active LCD",
+      "description": "Assigned display device",
+      "kind": "choice",
+      "context": "workspace:displays",
+      "tab": "displays",
+      "gate": "G5",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Display mode",
+      "description": "Current layout",
+      "kind": "choice",
+      "context": "workspace:displays",
+      "tab": "displays",
+      "gate": "G5",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Rotation",
+      "description": "Panel orientation",
+      "kind": "choice",
+      "context": "workspace:displays",
+      "tab": "displays",
+      "gate": "G5",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Brightness",
+      "description": "LCD panel output",
+      "kind": "slider",
+      "context": "workspace:displays",
+      "tab": "displays",
+      "gate": "G5",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Images and animation",
+      "description": "Browse mock LCD assets",
+      "kind": "action",
+      "context": "workspace:displays",
+      "tab": "displays",
+      "gate": "G5",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Upload asset",
+      "description": "No file is sent in this prototype",
+      "kind": "action",
+      "context": "workspace:displays",
+      "tab": "displays",
+      "gate": "G5",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Primary sensor",
+      "description": "First arc or text field",
+      "kind": "choice",
+      "context": "workspace:displays",
+      "tab": "displays",
+      "gate": "G5",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Arc thickness",
+      "description": "Custom layout geometry",
+      "kind": "slider",
+      "context": "workspace:displays",
+      "tab": "displays",
+      "gate": "G5",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Profile editor",
+      "description": "Open the detailed mock editor",
+      "kind": "action",
+      "context": "workspace:displays",
+      "tab": "displays",
+      "gate": "G5",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Primary display",
+      "description": "Mock compositor geometry",
+      "kind": "stat",
+      "context": "workspace:displays",
+      "tab": "displays",
+      "gate": "G5",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Placement",
+      "description": "Virtual desktop coordinate",
+      "kind": "stat",
+      "context": "workspace:displays",
+      "tab": "displays",
+      "gate": "G5",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Update geometry",
+      "description": "Production backend display endpoint",
+      "kind": "action",
+      "context": "workspace:displays",
+      "tab": "displays",
+      "gate": "G5",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Schedule enabled",
+      "description": "Use daily on/off times",
+      "kind": "toggle",
+      "context": "workspace:automations",
+      "tab": "automations",
+      "gate": "G6",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Lights on",
+      "description": "Daily start time",
+      "kind": "choice",
+      "context": "workspace:automations",
+      "tab": "automations",
+      "gate": "G6",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Lights off",
+      "description": "Daily end time",
+      "kind": "choice",
+      "context": "workspace:automations",
+      "tab": "automations",
+      "gate": "G6",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Schedule enabled",
+      "description": "Use daily LCD times",
+      "kind": "toggle",
+      "context": "workspace:automations",
+      "tab": "automations",
+      "gate": "G6",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Display on",
+      "description": "Daily start time",
+      "kind": "choice",
+      "context": "workspace:automations",
+      "tab": "automations",
+      "gate": "G6",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Display off",
+      "description": "Daily end time",
+      "kind": "choice",
+      "context": "workspace:automations",
+      "tab": "automations",
+      "gate": "G6",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Coolant protection",
+      "description": "Independent backend behavior",
+      "kind": "stat",
+      "context": "workspace:automations",
+      "tab": "automations",
+      "gate": "G3",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Failsafe output",
+      "description": "Critical-temperature response",
+      "kind": "stat",
+      "context": "workspace:automations",
+      "tab": "automations",
+      "gate": "G3",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Integration enabled",
+      "description": "Production backend target",
+      "kind": "toggle",
+      "context": "workspace:integrations",
+      "tab": "integrations",
+      "gate": "G7",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Target host",
+      "description": "Mock endpoint",
+      "kind": "stat",
+      "context": "workspace:integrations",
+      "tab": "integrations",
+      "gate": "G7",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Target port",
+      "description": "Mock endpoint",
+      "kind": "stat",
+      "context": "workspace:integrations",
+      "tab": "integrations",
+      "gate": "G7",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Motherboard support",
+      "description": "SMBus-backed integration",
+      "kind": "toggle",
+      "context": "workspace:integrations",
+      "tab": "integrations",
+      "gate": "G7",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Memory lighting",
+      "description": "Supported DIMM control",
+      "kind": "toggle",
+      "context": "workspace:integrations",
+      "tab": "integrations",
+      "gate": "G7",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Gamepad support",
+      "description": "Virtual controller integration",
+      "kind": "toggle",
+      "context": "workspace:integrations",
+      "tab": "integrations",
+      "gate": "G7",
+      "status": "demo-preview"
+    },
+    {
+      "title": "System tray",
+      "description": "Quick profile and status surface",
+      "kind": "toggle",
+      "context": "workspace:integrations",
+      "tab": "integrations",
+      "gate": "G7",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Notifications",
+      "description": "Warnings and connection state",
+      "kind": "toggle",
+      "context": "workspace:integrations",
+      "tab": "integrations",
+      "gate": "G7",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Media controls",
+      "description": "MPRIS playback integration",
+      "kind": "toggle",
+      "context": "workspace:integrations",
+      "tab": "integrations",
+      "gate": "G7",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Prometheus metrics",
+      "description": "Production service option",
+      "kind": "toggle",
+      "context": "workspace:integrations",
+      "tab": "integrations",
+      "gate": "G7",
+      "status": "demo-preview"
+    },
+    {
+      "title": "Telemetry preview",
+      "description": "Inspect mock sensor feed",
+      "kind": "action",
+      "context": "workspace:integrations",
+      "tab": "integrations",
+      "gate": "G7",
+      "status": "demo-preview"
+    },
+    {
+      "title": "API explorer",
+      "description": "Planned developer-facing inspector",
+      "kind": "action",
+      "context": "workspace:integrations",
+      "tab": "integrations",
+      "gate": "G7",
+      "status": "demo-preview"
+    }
+  ],
+  "routes": [
+    {
+      "method": "GET",
+      "path": "/api/metrics",
+      "gate": "G7",
+      "status": "read-contract-gap"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/service",
+      "gate": "G0",
+      "status": "implemented"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/capabilities",
+      "gate": "G0",
+      "status": "implemented"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/snapshot",
+      "gate": "G0",
+      "status": "implemented"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/devices/label",
+      "gate": "G0",
+      "status": "implemented"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/lighting/assignment",
+      "gate": "G0",
+      "status": "implemented"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/lighting/ownership",
+      "gate": "G0",
+      "status": "implemented"
+    },
+    {
+      "method": "GET",
+      "path": "/api/",
+      "gate": "G7",
+      "status": "background-compatibility-read"
+    },
+    {
+      "method": "GET",
+      "path": "/api/cpuTemp",
+      "gate": "G7",
+      "status": "background-compatibility-read"
+    },
+    {
+      "method": "GET",
+      "path": "/api/cpuTemp/clean",
+      "gate": "G7",
+      "status": "background-compatibility-read"
+    },
+    {
+      "method": "GET",
+      "path": "/api/cpuLoad",
+      "gate": "G7",
+      "status": "read-contract-gap"
+    },
+    {
+      "method": "GET",
+      "path": "/api/gpuTemp",
+      "gate": "G7",
+      "status": "background-compatibility-read"
+    },
+    {
+      "method": "GET",
+      "path": "/api/gpuTemp/clean",
+      "gate": "G7",
+      "status": "background-compatibility-read"
+    },
+    {
+      "method": "GET",
+      "path": "/api/gpuTemps",
+      "gate": "G7",
+      "status": "read-contract-gap"
+    },
+    {
+      "method": "GET",
+      "path": "/api/gpuLoad",
+      "gate": "G7",
+      "status": "read-contract-gap"
+    },
+    {
+      "method": "GET",
+      "path": "/api/storageTemp",
+      "gate": "G7",
+      "status": "read-contract-gap"
+    },
+    {
+      "method": "GET",
+      "path": "/api/batteryStats",
+      "gate": "G7",
+      "status": "background-compatibility-read"
+    },
+    {
+      "method": "GET",
+      "path": "/api/systray",
+      "gate": "G7",
+      "status": "read-contract-gap"
+    },
+    {
+      "method": "GET",
+      "path": "/api/language/",
+      "gate": "G7",
+      "status": "read-contract-gap"
+    },
+    {
+      "method": "GET",
+      "path": "/api/backup",
+      "gate": "G7",
+      "status": "read-contract-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/restore",
+      "gate": "G7",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "GET",
+      "path": "/api/getSupportedDevices",
+      "gate": "G7",
+      "status": "read-contract-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/setSupportedDevices",
+      "gate": "G7",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "GET",
+      "path": "/api/devices/",
+      "gate": "G7",
+      "status": "background-compatibility-read"
+    },
+    {
+      "method": "GET",
+      "path": "/api/devices/probes/",
+      "gate": "G3",
+      "status": "read-contract-gap"
+    },
+    {
+      "method": "GET",
+      "path": "/api/devices/mouse",
+      "gate": "G4",
+      "status": "read-contract-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/devices/channel",
+      "gate": "G7",
+      "status": "read-contract-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/label",
+      "gate": "G7",
+      "status": "covered-by-versioned-command"
+    },
+    {
+      "method": "GET",
+      "path": "/api/position/",
+      "gate": "G2",
+      "status": "read-contract-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/position/update",
+      "gate": "G2",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/operatingMode",
+      "gate": "G3",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "GET",
+      "path": "/api/temperatures/",
+      "gate": "G3",
+      "status": "background-compatibility-read"
+    },
+    {
+      "method": "GET",
+      "path": "/api/temperatures/graph/",
+      "gate": "G3",
+      "status": "read-contract-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/temperatures/new",
+      "gate": "G3",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/temperatures/setLiquidTemperatureSource",
+      "gate": "G3",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/temperatures/update",
+      "gate": "G3",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/temperatures/updateGraph",
+      "gate": "G3",
+      "status": "implemented-legacy-readback"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/temperatures/delete",
+      "gate": "G3",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/speed",
+      "gate": "G3",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/speed/manual",
+      "gate": "G3",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/psu/speed",
+      "gate": "G3",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/lighting/cluster",
+      "gate": "G1",
+      "status": "implemented-pending-live"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/lighting/cluster",
+      "gate": "G1",
+      "status": "implemented-pending-live"
+    },
+    {
+      "method": "GET",
+      "path": "/api/color/",
+      "gate": "G2",
+      "status": "background-compatibility-read"
+    },
+    {
+      "method": "GET",
+      "path": "/api/color/zone/",
+      "gate": "G2",
+      "status": "read-contract-gap"
+    },
+    {
+      "method": "GET",
+      "path": "/api/color/profile/",
+      "gate": "G2",
+      "status": "read-contract-gap"
+    },
+    {
+      "method": "GET",
+      "path": "/api/color/override/",
+      "gate": "G2",
+      "status": "read-contract-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/color",
+      "gate": "G2",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/color/global",
+      "gate": "G2",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/color/all",
+      "gate": "G2",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/color/linkAdapter",
+      "gate": "G2",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/color/linkAdapter/bulk",
+      "gate": "G2",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/color/getOverride",
+      "gate": "G2",
+      "status": "read-contract-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/color/setOverride",
+      "gate": "G2",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/color/getTimewarp",
+      "gate": "G2",
+      "status": "read-contract-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/color/setTimewarp",
+      "gate": "G2",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/color/setTemperatureProbe",
+      "gate": "G2",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/color/getLedData",
+      "gate": "G2",
+      "status": "read-contract-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/color/setLedData",
+      "gate": "G2",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/color/setOpenRgbIntegration",
+      "gate": "G2",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/color/setCluster",
+      "gate": "G2",
+      "status": "covered-by-versioned-command"
+    },
+    {
+      "method": "POST",
+      "path": "/api/color/hardware",
+      "gate": "G2",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/devices/getHardwareLights",
+      "gate": "G2",
+      "status": "read-contract-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/devices/setHardwareLights",
+      "gate": "G2",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/devices/setHardwareLight",
+      "gate": "G2",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/color/gradient/add",
+      "gate": "G2",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/color/gradient/delete",
+      "gate": "G2",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/color/override/update",
+      "gate": "G2",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/color/change",
+      "gate": "G2",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/brightness",
+      "gate": "G2",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/brightness/gradual",
+      "gate": "G2",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/argb",
+      "gate": "G2",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/hub/strip",
+      "gate": "G2",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/hub/linkAdapter",
+      "gate": "G2",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/hub/type",
+      "gate": "G2",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/hub/amount",
+      "gate": "G2",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "GET",
+      "path": "/api/led/",
+      "gate": "G2",
+      "status": "read-contract-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/led/update",
+      "gate": "G2",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/misc/color",
+      "gate": "G2",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/scheduler/rgb",
+      "gate": "G2",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "GET",
+      "path": "/api/keyboard/assignmentsTypes/",
+      "gate": "G4",
+      "status": "read-contract-gap"
+    },
+    {
+      "method": "GET",
+      "path": "/api/keyboard/assignmentsModifiers/",
+      "gate": "G4",
+      "status": "read-contract-gap"
+    },
+    {
+      "method": "GET",
+      "path": "/api/keyboard/getPerformance/",
+      "gate": "G4",
+      "status": "read-contract-gap"
+    },
+    {
+      "method": "GET",
+      "path": "/api/keyboard/getFlashTap/",
+      "gate": "G4",
+      "status": "read-contract-gap"
+    },
+    {
+      "method": "GET",
+      "path": "/api/keyboard/dial/getColors/",
+      "gate": "G4",
+      "status": "read-contract-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/keyboard/liveSync",
+      "gate": "G4",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/keyboard/color",
+      "gate": "G4",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/keyboard/profile/change",
+      "gate": "G4",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/keyboard/profile/save",
+      "gate": "G4",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/keyboard/profile/new",
+      "gate": "G4",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/keyboard/profile/delete",
+      "gate": "G4",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/keyboard/layout",
+      "gate": "G4",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/keyboard/dial",
+      "gate": "G4",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/keyboard/sleep",
+      "gate": "G4",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/keyboard/pollingRate",
+      "gate": "G4",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/keyboard/autoBrightness",
+      "gate": "G4",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/keyboard/debounceTime",
+      "gate": "G4",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/keyboard/getKey/",
+      "gate": "G4",
+      "status": "read-contract-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/keyboard/getKeys/",
+      "gate": "G4",
+      "status": "read-contract-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/keyboard/updateKeyAssignment",
+      "gate": "G4",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/keyboard/updateActuation",
+      "gate": "G4",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/keyboard/setPerformance",
+      "gate": "G4",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/keyboard/setFlashTap",
+      "gate": "G4",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/keyboard/dial/setColors",
+      "gate": "G4",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/mouse/dpi",
+      "gate": "G4",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/mouse/gestures",
+      "gate": "G4",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/mouse/zoneColors",
+      "gate": "G4",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/mouse/dpiColors",
+      "gate": "G4",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/mouse/sleep",
+      "gate": "G4",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/mouse/pollingRate",
+      "gate": "G4",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/mouse/angleSnapping",
+      "gate": "G4",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/mouse/rippleControl",
+      "gate": "G4",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/mouse/motionSync",
+      "gate": "G4",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/mouse/buttonOptimization",
+      "gate": "G4",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/mouse/leftHandMode",
+      "gate": "G4",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/mouse/liftHeight",
+      "gate": "G4",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/mouse/surfaceSelection",
+      "gate": "G4",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/mouse/updateKeyAssignment",
+      "gate": "G4",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/controller/vibration",
+      "gate": "G4",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/controller/zoneColors",
+      "gate": "G4",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/controller/updateKeyAssignment",
+      "gate": "G4",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/controller/emulation",
+      "gate": "G4",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/controller/getGraph",
+      "gate": "G4",
+      "status": "read-contract-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/controller/setGraph",
+      "gate": "G4",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/controller/sleep",
+      "gate": "G4",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "GET",
+      "path": "/api/input/media",
+      "gate": "G4",
+      "status": "read-contract-gap"
+    },
+    {
+      "method": "GET",
+      "path": "/api/input/keyboard",
+      "gate": "G4",
+      "status": "read-contract-gap"
+    },
+    {
+      "method": "GET",
+      "path": "/api/input/mouse",
+      "gate": "G4",
+      "status": "read-contract-gap"
+    },
+    {
+      "method": "GET",
+      "path": "/api/input/controller",
+      "gate": "G4",
+      "status": "read-contract-gap"
+    },
+    {
+      "method": "GET",
+      "path": "/api/macro/",
+      "gate": "G4",
+      "status": "read-contract-gap"
+    },
+    {
+      "method": "GET",
+      "path": "/api/macro/keyInfo/",
+      "gate": "G4",
+      "status": "read-contract-gap"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/macro/new",
+      "gate": "G4",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/macro/newValue",
+      "gate": "G4",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/macro/updateValue",
+      "gate": "G4",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/macro/updateSettings",
+      "gate": "G4",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/macro/value",
+      "gate": "G4",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/macro/profile",
+      "gate": "G4",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "GET",
+      "path": "/api/headset/getEqualizers/",
+      "gate": "G5",
+      "status": "read-contract-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/headset/updateKeyAssignment",
+      "gate": "G5",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/headset/zoneColors",
+      "gate": "G5",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/headset/sleep",
+      "gate": "G5",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/headset/muteIndicator",
+      "gate": "G5",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/headset/anc",
+      "gate": "G5",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/headset/sidetone",
+      "gate": "G5",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/headset/sidetoneValue",
+      "gate": "G5",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/headset/wheelOption",
+      "gate": "G5",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/headset/equalizer",
+      "gate": "G5",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/audio/update",
+      "gate": "G5",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/audio/outputDevice",
+      "gate": "G5",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "GET",
+      "path": "/api/media/playback",
+      "gate": "G5",
+      "status": "read-contract-gap"
+    },
+    {
+      "method": "GET",
+      "path": "/api/media/",
+      "gate": "G5",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/lcd",
+      "gate": "G5",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/lcd/device",
+      "gate": "G5",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/lcd/rotation",
+      "gate": "G5",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/lcd/brightness",
+      "gate": "G5",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/lcd/profile",
+      "gate": "G5",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/lcd/image",
+      "gate": "G5",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/lcd/upload",
+      "gate": "G5",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/lcd/modes",
+      "gate": "G5",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/display/update",
+      "gate": "G5",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "POST",
+      "path": "/api/xeneon/getWidget",
+      "gate": "G5",
+      "status": "read-contract-gap"
+    },
+    {
+      "method": "GET",
+      "path": "/api/dashboard",
+      "gate": "G7",
+      "status": "web-ui-only-presentation"
+    },
+    {
+      "method": "GET",
+      "path": "/api/dashboard/devices/get",
+      "gate": "G7",
+      "status": "web-ui-only-presentation"
+    },
+    {
+      "method": "POST",
+      "path": "/api/dashboard/update",
+      "gate": "G7",
+      "status": "web-ui-only-presentation"
+    },
+    {
+      "method": "POST",
+      "path": "/api/dashboard/sidebar",
+      "gate": "G7",
+      "status": "web-ui-only-presentation"
+    },
+    {
+      "method": "POST",
+      "path": "/api/dashboard/devices/add",
+      "gate": "G7",
+      "status": "web-ui-only-presentation"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/dashboard/devices/delete",
+      "gate": "G7",
+      "status": "web-ui-only-presentation"
+    },
+    {
+      "method": "POST",
+      "path": "/api/userProfile/change",
+      "gate": "G6",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/userProfile",
+      "gate": "G6",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/userProfile/delete",
+      "gate": "G6",
+      "status": "write-adapter-gap"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/lighting/runtime",
+      "gate": "G0",
+      "status": "implemented"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/lighting/recover",
+      "gate": "G0",
+      "status": "implemented"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/lighting/identify",
+      "gate": "G0",
+      "status": "implemented"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/lighting/identify",
+      "gate": "G0",
+      "status": "implemented"
+    }
+  ]
+}

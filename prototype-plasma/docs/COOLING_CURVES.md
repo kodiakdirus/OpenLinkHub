@@ -1,5 +1,8 @@
 # Existing fan-curve editing
 
+Implemented behavior and limitations are recorded here. Conditional backend
+saves and broader cooling work are tracked in [G3 / #8](https://github.com/kodiakdirus/OpenLinkHub/issues/8).
+
 In Live mode, Cooling → Manage cooling profiles opens the saved fan curves.
 Demo mode retains the mock profile manager. The live editor selects Radiator20
 when available. Edit temperature/output points, then explicitly Save fan curve.

@@ -12,6 +12,16 @@ QML_ROOT = Path(__file__).resolve().parents[1] / "qml"
 
 
 class QmlStateTests(unittest.TestCase):
+    def test_cluster_scene_workflow(self) -> None:
+        for style in ("Basic", "org.kde.breeze"):
+            with self.subTest(style=style):
+                result = subprocess.run(
+                    [sys.executable, str(CHECK.with_name("qml_cluster_scene_check.py"))],
+                    capture_output=True, text=True, timeout=20,
+                    env=dict(os.environ, QT_QPA_PLATFORM="offscreen", QT_QUICK_CONTROLS_STYLE=style),
+                )
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
     def test_backend_setup_is_nonintrusive_and_always_accessible(self) -> None:
         for style in ("Basic", "org.kde.breeze"):
             with self.subTest(style=style):
