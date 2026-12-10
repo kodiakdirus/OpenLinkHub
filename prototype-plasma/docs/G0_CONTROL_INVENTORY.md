@@ -85,21 +85,16 @@ it does not measure emitted light.
 
 Read-only inspection on 2026-09-17 found:
 
-- Reported build: `0.8.9-canislabus-runtime-review.2db13d3b`, contract `1.0`.
+- A locally built 0.8.9 runtime derived from `2db13d3b`, contract `1.0`.
   Reported `modified=false` is not proof that no out-of-tree patches exist.
 - Loopback listener `127.0.0.1:27003`; system service, Web frontend enabled,
   metrics disabled. Descriptor persistence is unknown.
-- Unit `/etc/systemd/system/OpenLinkHub.service`, service user `openlinkhub`.
-- Effective executable
-  `/usr/local/lib/canislabus/openlinkhub/OpenLinkHub-0.8.9-runtime-review-k100-toggle-2db13d3b`.
-- Drop-ins in `/etc/systemd/system/OpenLinkHub.service.d/`:
-  `10-canislabus-k100-toggle.conf`, `20-canislabus-api-v1.conf`,
-  `30-canislabus-lighting-assignment.conf`, `40-canislabus-lighting-ownership.conf`,
-  `50-canislabus-lighting-ownership-command.conf`,
-  `60-canislabus-lighting-ownership-readback.conf`, `70-canislabus-lighting-runtime.conf`.
-- Local patch source:
-  `/home/kodi/Developer/CanisLabus/provisioning/patches/openlinkhub-0.8.9-k100air-key-toggle.patch`.
-  It covers wired/wireless K100 handling, shared payloads and Web UI assets.
+- A systemd system service running as a dedicated user. Its executable is
+  selected by a stack of ordered local drop-ins, each naming a reviewed
+  commit-specific binary.
+- A local K100 AIR toggle patch, kept outside this repository and applied at
+  build time. It covers wired/wireless K100 handling, shared payloads and Web
+  UI assets.
 
 The G1 candidate must preserve that patch and carry exact source/patch/binary
 hashes. New upstream Web UI files must be reconciled with the existing override

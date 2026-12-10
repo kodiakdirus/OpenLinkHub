@@ -107,10 +107,10 @@ tests persistence; a full running-service restart still needs live acceptance.
 The following is one proposed host acceptance batch, pending authorization.
 
 **Candidate base.** Build from merged `main` (#17 audio, #21 Midnight Aurora and
-LCD pacing, then this G1 work) with the CanisLabus K100 AIR toggle patch applied
-at build time; it is not part of any source branch. The running service is
-`0.8.9-midnight-aurora.6.cdf70b5f`, which already contains audio, Midnight
-Aurora and the K100 patch, so a candidate built from G1 alone would regress them.
+LCD pacing, then this G1 work) with the local K100 AIR toggle patch applied
+at build time; it is not part of any source branch. The running service is a
+backport build that already contains audio, Midnight Aurora and the K100 patch,
+so a candidate built from G1 alone would regress them.
 Its saved scene is **Midnight Aurora at 100 %**. Steps 2–5 restore and verify
 whatever scene step 2 records, not an assumed default.
 
