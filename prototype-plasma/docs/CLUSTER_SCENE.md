@@ -104,7 +104,15 @@ independent entry, controls, navigation, stale Apply, Revert, verified Apply and
 exit protection under Basic and Breeze. Loading a fresh device profile from disk
 tests persistence; a full running-service restart still needs live acceptance.
 
-The following is one proposed host acceptance batch, pending authorization:
+The following is one proposed host acceptance batch, pending authorization.
+
+**Candidate base.** Build from merged `main` (#17 audio, #21 Midnight Aurora and
+LCD pacing, then this G1 work) with the CanisLabus K100 AIR toggle patch applied
+at build time; it is not part of any source branch. The running service is
+`0.8.9-midnight-aurora.6.cdf70b5f`, which already contains audio, Midnight
+Aurora and the K100 patch, so a candidate built from G1 alone would regress them.
+Its saved scene is **Midnight Aurora at 100 %**. Steps 2–5 restore and verify
+whatever scene step 2 records, not an assumed default.
 
 1. Review the candidate manifest and source/patch hashes, effective unit,
    working directory and Web UI overrides. Stage the candidate and matching
@@ -115,13 +123,16 @@ The following is one proposed host acceptance batch, pending authorization:
    executable. A restart briefly interrupts lighting and device handling,
    including K100 input customization.
 3. Activate the reviewed candidate using a separately named final drop-in and
-   matching assets. Start and verify build identity, contract, inventory, Nebula,
-   original brightness, Web UI and retained K100 toggle functionality. Stop
+   matching assets. Start and verify build identity, contract, inventory, the
+   recorded effect (Midnight Aurora published and selected), original
+   brightness, Web UI and retained K100 toggle functionality. Watch the AIO LCD
+   animation play at its authored speed with refreshing readings (#20). Stop
    acceptance if any check differs unexpectedly.
 4. On the agreed Hub, K100 AIR and Scimitar Cluster members, select another
    published effect (Static if present), Apply, then adjust brightness within
-   the original level. Confirm visible changes. Restore Nebula and the exact
-   recorded brightness; verify the typed state and saved profile.
+   the original level. Confirm visible changes. Restore the recorded effect
+   (Midnight Aurora) and the exact recorded brightness; verify the typed state
+   and saved profile.
 5. Restart the service and verify retained scene/brightness, membership and GUI
    reconnect. Confirm visible output. Record physical observations separately
    from API/renderer evidence. Do not alter cooling, assignments or membership.

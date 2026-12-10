@@ -5,8 +5,10 @@ import (
 	"OpenLinkHub/src/common"
 	"OpenLinkHub/src/rgb"
 	"context"
+	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 	"time"
 )
@@ -146,5 +148,36 @@ func TestSceneDoesNotWaitForCompetingLifecycleOperation(t *testing.T) {
 	}
 	if result := device.applyScene(context.Background(), command); result.Status != "busy" {
 		t.Fatalf("write entered an active lifecycle operation: %+v", result)
+	}
+}
+
+// The accepted live scene is Midnight Aurora at 100 %. With the production
+// mode list and the shipped RGB library it must be published, applied and
+// persisted like any other effect, so acceptance can restore it exactly.
+func TestSceneAppliesMidnightAuroraFromProductionLibrary(t *testing.T) {
+	device := sceneFixture(t)
+	data, err := os.ReadFile("../../database/rgb.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var library rgb.RGB
+	if err := json.Unmarshal(data, &library); err != nil {
+		t.Fatal(err)
+	}
+	device.RGBModes = slices.Clone(clusterRGBModes)
+	device.Rgb = &library
+	state := device.sceneLocked()
+	if !slices.ContainsFunc(state.Effects, func(e lighting.SceneEffect) bool { return e.ID == "midnight-aurora" && e.Name == "Midnight Aurora" }) {
+		t.Fatalf("Midnight Aurora not published: %+v", state.Effects)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+	defer cancel()
+	if result := device.applyScene(ctx, sceneCommand(device, "midnight-aurora", 100)); result.Status != "applied" || result.Persistence != "verified" {
+		t.Fatalf("%+v", result)
+	}
+	loaded := &Device{Serial: "cluster"}
+	loaded.loadDeviceProfile()
+	if loaded.DeviceProfile == nil || loaded.DeviceProfile.RGBProfile != "midnight-aurora" || *loaded.DeviceProfile.BrightnessSlider != 100 {
+		t.Fatal("Midnight Aurora scene did not survive reload")
 	}
 }
