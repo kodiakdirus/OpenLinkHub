@@ -210,6 +210,12 @@
       "gate": "G7",
       "interactiveControls": 12,
       "disposition": "Working appearance, diagnostics and setup guidance. Installation requires I3; service administration requires G7."
+    },
+    {
+      "source": "qml/components/HeadsetAudioPanel.qml",
+      "gate": "G5",
+      "interactiveControls": 13,
+      "disposition": "Typed sidetone and battery plus private user-session EQ commands; physical acceptance tracked in owning audio issue."
     }
   ],
   "demoControls": [
@@ -2644,6 +2650,18 @@
       "path": "/api/v1/lighting/identify",
       "gate": "G0",
       "status": "implemented"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/audio/headsets",
+      "gate": "G5",
+      "status": "Typed VOID ELITE sidetone and battery; deployment and physical acceptance required."
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/audio/headsets",
+      "gate": "G5",
+      "status": "Typed VOID ELITE sidetone and battery; deployment and physical acceptance required."
     }
   ]
 }

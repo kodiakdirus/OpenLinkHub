@@ -127,10 +127,24 @@ ApplicationWindow {
         } else if (activeCurveEditor && activeCurveEditor.dirty) {
             event.accepted = false
             activeCurveEditor.requestClose(true)
+        } else if (backendClient.headsetAudio.dirty) {
+            event.accepted = false
+            audioExitDialog.open()
         } else if (backendClient.clusterScene.dirty) {
             event.accepted = false
             clusterExitDialog.open()
         }
+    }
+
+    Dialog {
+        id: audioExitDialog
+        parent: Overlay.overlay
+        anchors.centerIn: parent
+        title: "Unsaved audio changes"
+        modal: true
+        standardButtons: Dialog.Discard | Dialog.Cancel
+        onDiscarded: { root.backendClient.headsetAudio.revert(); root.close() }
+        Label { text: "Discard the unsaved audio drafts and close?" }
     }
 
     function openClusterScene() { clusterSceneDialog.open() }
@@ -1380,7 +1394,7 @@ ApplicationWindow {
                         valueRole: "key"
                         currentIndex: root.backendClient.mode === "live" ? 1 : 0
                         Layout.preferredWidth: 108
-                        enabled: !root.backendClient.commandBusy && !root.backendClient.coolingBusy && !root.backendClient.clusterScene.dirty
+                        enabled: !root.backendClient.commandBusy && !root.backendClient.coolingBusy && !root.backendClient.clusterScene.dirty && !root.backendClient.headsetAudio.dirty
                         onActivated: {
                             root.backendClient.setMode(currentValue)
                             root.savePreference("mode", currentValue)

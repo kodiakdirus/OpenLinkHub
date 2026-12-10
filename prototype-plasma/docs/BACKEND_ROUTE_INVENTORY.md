@@ -180,6 +180,11 @@ Count: 174 `/api` registrations: 47 `GET`, 107 `POST`, 13 `PUT`, and 7 `DELETE`.
 
 ## Headset, audio, and media
 
+- `GET /api/v1/audio/headsets` — typed VOID ELITE battery/connection and saved sidetone baseline.
+- `PUT /api/v1/audio/headsets` — bounded revision-checked sidetone enable/level; verifies persistence and HID transport, with audible acceptance still required.
+
+Session EQ uses a private user-runtime Unix socket, separate from the system backend; see [Audio controls](AUDIO_CONTROLS.md).
+
 - `GET /api/headset/getEqualizers/` — equalizer inventory.
 - `POST /api/headset/updateKeyAssignment` — headset control assignment.
 - `POST /api/headset/zoneColors` — headset zone colors.
