@@ -2510,11 +2510,14 @@ func (d *Device) writeFirmwareGradient(stops []rgb.Color, speed float64) {
 	d.writeColorCustom(buf, colors)
 }
 
-// Firmware gradient table: an 11-byte header, then gradientEntries entries of
-// 4 bytes (marker, blue, green, red). The buffer must hold every declared
-// entry; a shorter buffer leaves the last entries unset, and the firmware
-// shows them as black at the end of each cycle.
+// Firmware gradient table: an 11-byte header, then 4-byte entries (marker,
+// blue, green, red), in a 512-byte table that declares 128 entries. Only 125
+// entries fit after the header, so the firmware shows the rest as black at the
+// end of each cycle. A 523-byte table holding all 128 entries left the K100
+// AIR dark (2026-12-22), so the table size stays as found until the real
+// format is captured (#31).
 const (
+	gradientTableSize  = 512
 	gradientHeaderSize = 11
 	gradientEntries    = 128
 	gradientEntrySize  = 4
@@ -2557,7 +2560,7 @@ func firmwareGradientTable(stops []rgb.Color, speed float64) []byte {
 		gradients = append(gradients, G{Red: last.Red, Green: last.Green, Blue: last.Blue, Brightness: last.Brightness, Position: 1})
 	}
 
-	packetSize := gradientHeaderSize + gradientEntries*gradientEntrySize
+	packetSize := gradientTableSize
 	colors := make([]byte, packetSize)
 	colors[2] = 0xf4
 	colors[3] = 0xeb
