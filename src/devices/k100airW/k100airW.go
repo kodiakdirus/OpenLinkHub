@@ -5,6 +5,7 @@ package k100airW
 // License: GPL-3.0 or later
 
 import (
+	"OpenLinkHub/src/cluster"
 	"OpenLinkHub/src/common"
 	"OpenLinkHub/src/config"
 	"OpenLinkHub/src/dispatcher"
@@ -107,6 +108,9 @@ type Device struct {
 	stopRepeatMutex        sync.Mutex
 	dispatch               dispatcher.DeviceDispatcher
 	checkOnlineMu          sync.Mutex
+	connectMu              sync.Mutex // serializes Connect()
+	clusterPaletteMu       sync.Mutex
+	clusterPalette         []rgb.Color // latest RGB Cluster palette, nil until received
 }
 
 var (
@@ -269,6 +273,7 @@ func (d *Device) Stop() {
 func (d *Device) StopInternal() {
 	d.Exit = true
 	logger.Log(logger.Fields{"serial": d.Serial}).Info("Stopping device...")
+	d.leaveClusterPalette()
 	if d.activeRgb != nil {
 		d.activeRgb.Stop()
 	}
@@ -279,6 +284,7 @@ func (d *Device) StopInternal() {
 func (d *Device) StopDirty() uint8 {
 	d.Exit = true
 	logger.Log(logger.Fields{"serial": d.Serial}).Info("Stopping device (dirty)...")
+	d.leaveClusterPalette()
 
 	if d.activeRgb != nil {
 		d.activeRgb.Stop()
@@ -368,6 +374,9 @@ func (d *Device) getKeyData(keyHash string) *keyboards.Key {
 // SetConnected will change connected status
 func (d *Device) SetConnected(value bool) {
 	if d.Connected {
+		if !value {
+			d.leaveClusterPalette()
+		}
 		if d.activeRgb != nil {
 			d.activeRgb.Exit <- true
 			d.activeRgb = nil
@@ -400,24 +409,29 @@ func (d *Device) checkDeviceOnline() bool {
 	return false
 }
 
-// Connect will connect to a device
+// Connect will connect to a device. Calls are serialized: a caller that
+// waits behind a successful Connect sees Connected and returns.
 func (d *Device) Connect() {
+	d.connectMu.Lock()
+	defer d.connectMu.Unlock()
+
 	if !d.Connected {
 		if !d.checkDeviceOnline() {
 			return
 		}
 		d.Connected = true
-		d.loadRgb()            // Load RGB
-		d.setSoftwareMode()    // Activate software mode
-		d.getBatterLevel()     // Battery level
-		d.getDeviceFirmware()  // Firmware
-		d.setKeyAmount()       // Set number of keys
-		d.initLeds()           // Init LED ports
-		d.setDeviceColor()     // Device color
-		d.setBrightnessLevel() // Brightness
-		d.setAutoBrightness()  // Auto brightness
-		d.setSleepTimer()      // Sleep
-		d.setupPerformance()   // Performance
+		d.loadRgb()             // Load RGB
+		d.setSoftwareMode()     // Activate software mode
+		d.getBatterLevel()      // Battery level
+		d.getDeviceFirmware()   // Firmware
+		d.setKeyAmount()        // Set number of keys
+		d.initLeds()            // Init LED ports
+		d.setDeviceColor()      // Device color
+		d.setBrightnessLevel()  // Brightness
+		d.setAutoBrightness()   // Auto brightness
+		d.setSleepTimer()       // Sleep
+		d.setupPerformance()    // Performance
+		d.setupClusterPalette() // RGB Cluster
 	}
 }
 
@@ -1166,6 +1180,10 @@ func (d *Device) UpdateRgbProfile(_ int, profile string) uint8 {
 		return 0
 	}
 
+	if d.DeviceProfile.RGBCluster {
+		return 5
+	}
+
 	d.DeviceProfile.SlipstreamRGBProfile = profile // Set profile
 	d.saveDeviceProfile()                          // Save profile
 	if d.activeRgb != nil {
@@ -1667,6 +1685,76 @@ func (d *Device) ControlDeviceRgb(value bool) {
 	}
 }
 
+// setupClusterPalette joins the RGB Cluster as a palette follower. Over the
+// wireless receiver the keyboard only accepts firmware effects, so it cannot
+// take the Cluster's per-frame colour data the way the USB driver does.
+func (d *Device) setupClusterPalette() {
+	if d.DeviceProfile == nil || !d.DeviceProfile.RGBCluster || cluster.Get() == nil {
+		return
+	}
+	cluster.Get().AddPaletteFollower(d.Serial, d, d.applyClusterPalette)
+}
+
+// leaveClusterPalette stops following the Cluster on this transport. The
+// saved RGBCluster flag is kept, so the keyboard rejoins on reconnect and the
+// USB driver keeps Cluster ownership when cabled.
+func (d *Device) leaveClusterPalette() {
+	if cls := cluster.Get(); cls != nil {
+		cls.RemovePaletteFollower(d.Serial, d)
+	}
+	d.clusterPaletteMu.Lock()
+	d.clusterPalette = nil
+	d.clusterPaletteMu.Unlock()
+}
+
+// applyClusterPalette receives the Cluster's current colour stops.
+func (d *Device) applyClusterPalette(palette []rgb.Color) {
+	if d.Exit || !d.Connected || d.DeviceProfile == nil || !d.DeviceProfile.RGBCluster {
+		return
+	}
+	d.clusterPaletteMu.Lock()
+	d.clusterPalette = palette
+	d.clusterPaletteMu.Unlock()
+	d.setDeviceColor()
+}
+
+// clusterGradientSpeed uses the keyboard's own gradient speed for Cluster
+// palettes, since Cluster effect speeds are not firmware gradient speeds.
+func (d *Device) clusterGradientSpeed() float64 {
+	if gradient := d.GetRgbProfile("gradient"); gradient != nil && gradient.Speed > 0 {
+		return gradient.Speed
+	}
+	return 10
+}
+
+// ProcessSetRgbCluster will add or remove the keyboard from the RGB Cluster
+func (d *Device) ProcessSetRgbCluster(enabled bool) uint8 {
+	if d.DeviceProfile == nil {
+		return 0
+	}
+
+	d.DeviceProfile.RGBCluster = enabled
+	d.saveDeviceProfile() // Save profile
+	if d.activeRgb != nil {
+		d.activeRgb.Exit <- true
+		d.activeRgb = nil
+	}
+
+	if enabled {
+		// The Cluster sends its palette on registration, which then sets the color.
+		d.setupClusterPalette()
+	} else {
+		d.leaveClusterPalette()
+		d.setDeviceColor()
+	}
+	return 1
+}
+
+// GetRgbCluster returns whether RGB Cluster currently owns device lighting.
+func (d *Device) GetRgbCluster() bool {
+	return d.DeviceProfile != nil && d.DeviceProfile.RGBCluster
+}
+
 // setDeviceColor will activate and set device RGB
 func (d *Device) setDeviceColor() {
 	if d.DeviceProfile == nil {
@@ -1704,6 +1792,18 @@ func (d *Device) setDeviceColor() {
 			d.writeColor(buf)
 			return
 		}
+	}
+
+	// RGB Cluster: this transport only takes firmware effects, so follow the
+	// Cluster's colours with the firmware gradient instead of its frames.
+	if d.DeviceProfile.RGBCluster {
+		d.clusterPaletteMu.Lock()
+		palette := d.clusterPalette
+		d.clusterPaletteMu.Unlock()
+		if palette != nil {
+			d.writeFirmwareGradient(palette, d.clusterGradientSpeed())
+		}
+		return
 	}
 
 	switch d.DeviceProfile.SlipstreamRGBProfile {
@@ -2353,134 +2453,148 @@ func (d *Device) setDeviceColor() {
 		}
 	case "gradient":
 		{
-			if keyboard, ok := d.DeviceProfile.Keyboards[d.DeviceProfile.Profile]; ok {
-				var buf = make([]byte, keyboard.BufferSize-2)
+			gradient := d.GetRgbProfile(d.DeviceProfile.SlipstreamRGBProfile)
+			if gradient == nil {
+				return
+			}
 
-				gradient := d.GetRgbProfile(d.DeviceProfile.SlipstreamRGBProfile)
-				if gradient == nil {
-					return
-				}
+			stops := make([]rgb.Color, 0, len(gradient.Gradients))
+			for _, v := range gradient.Gradients {
+				stops = append(stops, v)
+			}
+			d.writeFirmwareGradient(stops, gradient.Speed)
+		}
+	}
+}
 
-				entries := 128
-				entrySize := 4
-				packetSize := entries * entrySize
+// writeFirmwareGradient selects the keyboard's firmware gradient effect with
+// the given colour stops. Stops need Position in [0, 1] and Brightness; the
+// firmware animates the gradient itself, so this is a single write.
+func (d *Device) writeFirmwareGradient(stops []rgb.Color, speed float64) {
+	keyboard, ok := d.DeviceProfile.Keyboards[d.DeviceProfile.Profile]
+	if !ok {
+		return
+	}
 
-				colors := make([]byte, packetSize)
-				colors[2] = 0xf4
-				colors[3] = 0xeb
-				colors[4] = 0x01
-				colors[5] = byte(gradient.Speed * 10)
-				colors[10] = byte(entries)
+	var buf = make([]byte, keyboard.BufferSize-2)
 
-				type G struct {
-					Red, Green, Blue float64
-					Brightness       float64
-					Position         float64
-				}
+	entries := 128
+	entrySize := 4
+	packetSize := entries * entrySize
 
-				gradients := make([]G, 0, len(gradient.Gradients))
-				for _, v := range gradient.Gradients {
-					gradients = append(gradients, G{
-						Red:        v.Red,
-						Green:      v.Green,
-						Blue:       v.Blue,
-						Brightness: v.Brightness,
-						Position:   v.Position,
-					})
-				}
+	colors := make([]byte, packetSize)
+	colors[2] = 0xf4
+	colors[3] = 0xeb
+	colors[4] = 0x01
+	colors[5] = byte(speed * 10)
+	colors[10] = byte(entries)
 
-				sort.Slice(gradients, func(i, j int) bool {
-					return gradients[i].Position < gradients[j].Position
-				})
+	type G struct {
+		Red, Green, Blue float64
+		Brightness       float64
+		Position         float64
+	}
 
-				if len(gradients) < 2 {
-					return
-				}
+	gradients := make([]G, 0, len(stops))
+	for _, v := range stops {
+		gradients = append(gradients, G{
+			Red:        v.Red,
+			Green:      v.Green,
+			Blue:       v.Blue,
+			Brightness: v.Brightness,
+			Position:   v.Position,
+		})
+	}
 
-				if gradients[0].Position > 0 {
-					gradients = append([]G{{Red: gradients[0].Red, Green: gradients[0].Green, Blue: gradients[0].Blue, Brightness: gradients[0].Brightness, Position: 0}}, gradients...)
-				}
+	sort.Slice(gradients, func(i, j int) bool {
+		return gradients[i].Position < gradients[j].Position
+	})
 
-				if gradients[len(gradients)-1].Position < 1 {
-					last := gradients[len(gradients)-1]
-					gradients = append(gradients, G{Red: last.Red, Green: last.Green, Blue: last.Blue, Brightness: last.Brightness, Position: 1})
-				}
+	if len(gradients) < 2 {
+		return
+	}
 
-				pos := 11
-				for i := 0; i < len(gradients)-1; i++ {
-					g1 := gradients[i]
-					g2 := gradients[i+1]
+	if gradients[0].Position > 0 {
+		gradients = append([]G{{Red: gradients[0].Red, Green: gradients[0].Green, Blue: gradients[0].Blue, Brightness: gradients[0].Brightness, Position: 0}}, gradients...)
+	}
 
-					segmentRange := g2.Position - g1.Position
-					if segmentRange <= 0 {
-						continue
-					}
+	if gradients[len(gradients)-1].Position < 1 {
+		last := gradients[len(gradients)-1]
+		gradients = append(gradients, G{Red: last.Red, Green: last.Green, Blue: last.Blue, Brightness: last.Brightness, Position: 1})
+	}
 
-					segmentEntries := int(segmentRange * float64(entries))
-					if segmentEntries < 1 {
-						segmentEntries = 1
-					}
+	pos := 11
+	for i := 0; i < len(gradients)-1; i++ {
+		g1 := gradients[i]
+		g2 := gradients[i+1]
 
-					for step := 0; step < segmentEntries; step++ {
-						if pos+entrySize > packetSize {
-							break
-						}
+		segmentRange := g2.Position - g1.Position
+		if segmentRange <= 0 {
+			continue
+		}
 
-						t := float64(step) / float64(segmentEntries)
-						b := g1.Brightness*(1-t) + g2.Brightness*t
+		segmentEntries := int(segmentRange * float64(entries))
+		if segmentEntries < 1 {
+			segmentEntries = 1
+		}
 
-						gamma := 2.2
-						corrected := math.Pow(b, gamma)
+		for step := 0; step < segmentEntries; step++ {
+			if pos+entrySize > packetSize {
+				break
+			}
 
-						Rf := ((g1.Red*(1-t) + g2.Red*t) / 255.0) * corrected
-						Gf := ((g1.Green*(1-t) + g2.Green*t) / 255.0) * corrected
-						Bf := ((g1.Blue*(1-t) + g2.Blue*t) / 255.0) * corrected
+			t := float64(step) / float64(segmentEntries)
+			b := g1.Brightness*(1-t) + g2.Brightness*t
 
-						red := byte(math.Round(Rf * 255))
-						green := byte(math.Round(Gf * 255))
-						blue := byte(math.Round(Bf * 255))
+			gamma := 2.2
+			corrected := math.Pow(b, gamma)
 
-						colors[pos] = 0xFF
-						colors[pos+1] = blue
-						colors[pos+2] = green
-						colors[pos+3] = red
-						pos += entrySize
-					}
-				}
+			Rf := ((g1.Red*(1-t) + g2.Red*t) / 255.0) * corrected
+			Gf := ((g1.Green*(1-t) + g2.Green*t) / 255.0) * corrected
+			Bf := ((g1.Blue*(1-t) + g2.Blue*t) / 255.0) * corrected
 
-				for pos < packetSize {
-					colors[pos] = 0
-					pos++
-				}
+			red := byte(math.Round(Rf * 255))
+			green := byte(math.Round(Gf * 255))
+			blue := byte(math.Round(Bf * 255))
 
-				buf[0] = 0x04
-				buf[1] = 0xff
-				buf[2] = colors[12]
-				buf[3] = colors[13]
-				buf[4] = colors[14]
-				buf[5] = 0xff
-				buf[6] = colors[12]
-				buf[7] = colors[13]
-				buf[8] = colors[14]
-				buf[9] = byte(d.KeyAmount)
+			colors[pos] = 0xFF
+			colors[pos+1] = blue
+			colors[pos+2] = green
+			colors[pos+3] = red
+			pos += entrySize
+		}
+	}
 
-				start := 10
-				for _, row := range d.DeviceProfile.Keyboards[d.DeviceProfile.Profile].Row {
-					for _, key := range row.Keys {
-						if key.NoColor {
-							continue
-						}
-						for packet := range key.PacketIndex {
-							value := key.PacketIndex[packet] / 3
-							buf[start] = byte(value)
-							start++
-						}
-					}
-				}
-				d.writeColorCustom(buf, colors)
+	for pos < packetSize {
+		colors[pos] = 0
+		pos++
+	}
+
+	buf[0] = 0x04
+	buf[1] = 0xff
+	buf[2] = colors[12]
+	buf[3] = colors[13]
+	buf[4] = colors[14]
+	buf[5] = 0xff
+	buf[6] = colors[12]
+	buf[7] = colors[13]
+	buf[8] = colors[14]
+	buf[9] = byte(d.KeyAmount)
+
+	start := 10
+	for _, row := range keyboard.Row {
+		for _, key := range row.Keys {
+			if key.NoColor {
+				continue
+			}
+			for packet := range key.PacketIndex {
+				value := key.PacketIndex[packet] / 3
+				buf[start] = byte(value)
+				start++
 			}
 		}
 	}
+	d.writeColorCustom(buf, colors)
 }
 
 // writeColor will write color data to the device

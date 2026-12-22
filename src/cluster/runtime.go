@@ -48,6 +48,9 @@ func (RuntimeAdapter) Identify(ctx context.Context, revision uint64, serial stri
 	if !found || d.stopping.Load() {
 		return errors.New("The selected Cluster member is no longer available")
 	}
+	if d.isPaletteFollower(serial) {
+		return errors.New("This member follows Cluster colours with a firmware effect and cannot show a locator")
+	}
 	if d.renderer.State() != "running" {
 		return errors.New("Recover the renderer before identification")
 	}
@@ -127,6 +130,12 @@ func (d *Device) updateRuntimeState() {
 		}
 	}
 	d.mutex.RUnlock()
+	for _, serial := range d.followerSerials() {
+		if !seen[serial] {
+			seen[serial] = true
+			state.Members = append(state.Members, serial)
+		}
+	}
 	sort.Strings(state.Members)
 	if d.DeviceProfile != nil {
 		state.Profile = d.DeviceProfile.RGBProfile

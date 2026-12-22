@@ -62,6 +62,11 @@ func (d *Device) sceneLocked() lighting.SceneState {
 		}
 	}
 	d.mutex.RUnlock()
+	for _, serial := range d.followerSerials() {
+		if !slices.Contains(state.Members, serial) {
+			state.Members = append(state.Members, serial)
+		}
+	}
 	sort.Strings(state.Members)
 	if !d.stopping.Load() && d.DeviceProfile != nil && d.DeviceProfile.BrightnessSlider != nil && len(state.Effects) > 0 && len(state.Members) > 0 {
 		state.Operations = []string{"apply-scene"}

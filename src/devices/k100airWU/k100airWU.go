@@ -1148,6 +1148,7 @@ func (d *Device) setupClusterController() {
 		Serial:       d.Serial,
 		LedChannels:  uint32(colorPacketLength),
 		WriteColorEx: d.writeColorCluster,
+		Owner:        d,
 	}
 
 	cluster.Get().AddDeviceController(clusterController)
@@ -1173,6 +1174,7 @@ func (d *Device) ProcessSetRgbCluster(enabled bool) uint8 {
 			Serial:       d.Serial,
 			LedChannels:  uint32(colorPacketLength),
 			WriteColorEx: d.writeColorCluster,
+			Owner:        d,
 		}
 
 		cluster.Get().AddDeviceController(clusterController)

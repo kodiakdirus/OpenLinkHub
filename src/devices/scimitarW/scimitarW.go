@@ -120,6 +120,7 @@ type Device struct {
 	ZoneAmount            int
 	DPIAmount             int
 	checkOnlineMu         sync.Mutex
+	connectMu             sync.Mutex // serializes Connect()
 	stopRepeat            chan struct{}
 	stopRepeatMutex       sync.Mutex
 }
@@ -294,7 +295,9 @@ func (d *Device) StopDirty() uint8 {
 func (d *Device) SetConnected(value bool) {
 	if d.Connected {
 		if !value {
-			cluster.Get().RemoveDeviceControllerBySerial(d.Serial)
+			// Only this driver's registration: the USB-cable driver may own
+			// the Cluster slot while the wireless link is down.
+			cluster.Get().RemoveDeviceControllerByOwner(d.Serial, d)
 			openrgb.RemoveDeviceControllerBySerial(d.Serial)
 		}
 
@@ -330,8 +333,12 @@ func (d *Device) checkDeviceOnline() bool {
 	return false
 }
 
-// Connect will connect to a device
+// Connect will connect to a device. Calls are serialized: a caller that
+// waits behind a successful Connect sees Connected and returns.
 func (d *Device) Connect() {
+	d.connectMu.Lock()
+	defer d.connectMu.Unlock()
+
 	if !d.Connected {
 		if !d.checkDeviceOnline() {
 			return
@@ -712,6 +719,7 @@ func (d *Device) setupClusterController() {
 		Serial:       d.Serial,
 		LedChannels:  uint32(d.ChangeableLedChannels),
 		WriteColorEx: d.writeColorCluster,
+		Owner:        d,
 	}
 
 	cluster.Get().AddDeviceController(clusterController)
@@ -773,6 +781,11 @@ func (d *Device) ProcessSetOpenRgbIntegration(enabled bool) uint8 {
 	return 1
 }
 
+// GetRgbCluster returns whether RGB Cluster currently owns device lighting.
+func (d *Device) GetRgbCluster() bool {
+	return d.DeviceProfile != nil && d.DeviceProfile.RGBCluster
+}
+
 // ProcessSetRgbCluster will update OpenRGB integration status
 func (d *Device) ProcessSetRgbCluster(enabled bool) uint8 {
 	if !d.Connected {
@@ -799,6 +812,7 @@ func (d *Device) ProcessSetRgbCluster(enabled bool) uint8 {
 			Serial:       d.Serial,
 			LedChannels:  uint32(d.ChangeableLedChannels),
 			WriteColorEx: d.writeColorCluster,
+			Owner:        d,
 		}
 
 		cluster.Get().AddDeviceController(clusterController)

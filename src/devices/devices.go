@@ -212,7 +212,9 @@ func StopDirty(deviceId string, productId uint16) {
 	if config.GetConfig().EnableOpenRGBTargetServer {
 		openrgb.RemoveDeviceControllerBySerial(device.Serial)
 	}
-	cluster.Get().RemoveDeviceControllerBySerial(device.Serial)
+	// Only the unplugged driver's registration: the same device may still be
+	// served over a wireless receiver under the same serial.
+	cluster.Get().RemoveDeviceControllerByOwner(device.Serial, device.Instance)
 
 	res := callDeviceMethod(device, "StopDirty")
 	if res != nil {

@@ -680,7 +680,9 @@ func supportsLightingOwnershipTransition(device *common.Device) bool {
 		return false
 	}
 	switch device.ProductType {
-	case common.ProductTypeLinkHub, common.ProductTypeK100AirWU, common.ProductTypeScimitarRgbEliteWU:
+	case common.ProductTypeLinkHub,
+		common.ProductTypeK100AirWU, common.ProductTypeK100AirW,
+		common.ProductTypeScimitarRgbEliteWU, common.ProductTypeScimitarRgbEliteW:
 	default:
 		return false
 	}

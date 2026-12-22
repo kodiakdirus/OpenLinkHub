@@ -48,6 +48,10 @@ type Device struct {
 	overlayDevice   string
 	overlayExpiry   time.Time
 	Controllers     []*common.ClusterController
+	standby         map[string][]*common.ClusterController // displaced controllers by serial, newest last
+	followersMu     sync.Mutex
+	followers       []*paletteFollower // members that follow colours, not frames
+	lastPalette     string             // signature of the palette last sent to followers
 	mutex           sync.RWMutex
 	Exit            bool
 	RGBModes        []string
@@ -131,8 +135,17 @@ func Get() *Device {
 	return d
 }
 
-// AddDeviceController will add a new Cluster Controller
+// AddDeviceController registers a controller with the Cluster. The Cluster
+// keeps one active controller per serial. A controller from the same owner
+// (a driver reconnecting) replaces its previous registration. A controller
+// from a different owner (for example the USB-cable driver of a device that
+// is also paired over a wireless receiver) takes the slot, and the displaced
+// controller waits on standby until the new owner leaves.
 func (d *Device) AddDeviceController(controller *common.ClusterController) {
+	if controller == nil {
+		return
+	}
+
 	d.lifecycle.Lock()
 	defer d.lifecycle.Unlock()
 	if d.stopping.Load() {
@@ -140,16 +153,35 @@ func (d *Device) AddDeviceController(controller *common.ClusterController) {
 	}
 
 	d.mutex.Lock()
-	d.Controllers = append(d.Controllers, controller)
+	replaced := false
+	for i, c := range d.Controllers {
+		if c == nil || c.Serial != controller.Serial {
+			continue
+		}
+		if !sameOwner(c, controller) {
+			if d.standby == nil {
+				d.standby = make(map[string][]*common.ClusterController)
+			}
+			d.standby[c.Serial] = append(removeOwner(d.standby[c.Serial], controller.Owner), c)
+		}
+		d.Controllers[i] = controller
+		replaced = true
+		break
+	}
+	if !replaced {
+		d.Controllers = append(d.Controllers, controller)
+	}
 	d.mutex.Unlock()
 
 	d.updateRuntimeState()
-	if len(d.runtimeState().Members) == 1 {
+	if !replaced && len(d.runtimeState().Members) == 1 {
 		d.setDeviceColor()
 	}
 }
 
-// RemoveDeviceControllerBySerial removes a controller by its serial
+// RemoveDeviceControllerBySerial removes every controller, active or on
+// standby, registered under serial. Use it when the device itself leaves the
+// Cluster, whichever driver is serving it.
 func (d *Device) RemoveDeviceControllerBySerial(serial string) {
 	d.lifecycle.Lock()
 	defer d.lifecycle.Unlock()
@@ -158,11 +190,59 @@ func (d *Device) RemoveDeviceControllerBySerial(serial string) {
 	}
 
 	d.mutex.Lock()
-	for i, c := range d.Controllers {
-		if c.Serial == serial {
-			d.Controllers = append(d.Controllers[:i], d.Controllers[i+1:]...)
-			break
+	kept := d.Controllers[:0]
+	for _, c := range d.Controllers {
+		if c != nil && c.Serial != serial {
+			kept = append(kept, c)
 		}
+	}
+	clear(d.Controllers[len(kept):])
+	d.Controllers = kept
+	delete(d.standby, serial)
+	empty := len(d.Controllers) == 0
+	d.mutex.Unlock()
+	d.updateRuntimeState()
+	if empty {
+		_ = d.stopRenderer()
+	}
+}
+
+// RemoveDeviceControllerByOwner removes the controller that owner registered
+// under serial and promotes the newest standby controller for that serial, if
+// any. Use it when one transport of a device goes away (wireless link lost,
+// USB cable unplugged) while another driver may still be serving the device.
+// A controller registered without an owner matches any owner. A nil owner
+// falls back to RemoveDeviceControllerBySerial.
+func (d *Device) RemoveDeviceControllerByOwner(serial string, owner any) {
+	if owner == nil {
+		d.RemoveDeviceControllerBySerial(serial)
+		return
+	}
+
+	d.lifecycle.Lock()
+	defer d.lifecycle.Unlock()
+	if d.stopping.Load() {
+		return
+	}
+
+	d.mutex.Lock()
+	if waiting, ok := d.standby[serial]; ok {
+		d.standby[serial] = removeOwner(waiting, owner)
+	}
+	for i, c := range d.Controllers {
+		if c == nil || c.Serial != serial || (c.Owner != nil && c.Owner != owner) {
+			continue
+		}
+		if waiting := d.standby[serial]; len(waiting) > 0 {
+			d.Controllers[i] = waiting[len(waiting)-1]
+			d.standby[serial] = waiting[:len(waiting)-1]
+		} else {
+			d.Controllers = append(d.Controllers[:i], d.Controllers[i+1:]...)
+		}
+		break
+	}
+	if len(d.standby[serial]) == 0 {
+		delete(d.standby, serial)
 	}
 	empty := len(d.Controllers) == 0
 	d.mutex.Unlock()
@@ -170,6 +250,29 @@ func (d *Device) RemoveDeviceControllerBySerial(serial string) {
 	if empty {
 		_ = d.stopRenderer()
 	}
+}
+
+// sameOwner reports whether two controllers come from the same driver
+// instance. Controllers without an owner are treated as the same owner, which
+// keeps the old one-registration-per-serial behaviour for drivers that do not
+// set Owner.
+func sameOwner(a, b *common.ClusterController) bool {
+	return a.Owner == nil || b.Owner == nil || a.Owner == b.Owner
+}
+
+// removeOwner drops owner's controllers from a standby list.
+func removeOwner(list []*common.ClusterController, owner any) []*common.ClusterController {
+	if owner == nil || len(list) == 0 {
+		return list
+	}
+	kept := list[:0]
+	for _, c := range list {
+		if c.Owner != owner {
+			kept = append(kept, c)
+		}
+	}
+	clear(list[len(kept):])
+	return kept
 }
 
 // GetRgbProfiles will return RGB profiles for a target device
@@ -484,6 +587,7 @@ func (d *Device) setDeviceColor() {
 	if profile == nil {
 		return
 	}
+	d.notifyPaletteFollowers()
 
 	d.renderer.Start(func(ctx context.Context) {
 		startTime := time.Now()
