@@ -181,3 +181,29 @@ func TestSceneAppliesMidnightAuroraFromProductionLibrary(t *testing.T) {
 		t.Fatal("Midnight Aurora scene did not survive reload")
 	}
 }
+
+func TestSaveSceneProfileKeepsFileMode(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "cluster.json")
+	brightness := uint8(50)
+	profile := &DeviceProfile{RGBProfile: "nebula", BrightnessSlider: &brightness, OriginalBrightness: 50}
+
+	if err := saveSceneProfile(path, profile); err != nil {
+		t.Fatal(err)
+	}
+	if info, _ := os.Stat(path); info.Mode().Perm() != 0644 {
+		t.Fatalf("new profile mode = %v, want 0644", info.Mode().Perm())
+	}
+
+	for _, want := range []os.FileMode{0644, 0640} {
+		if err := os.Chmod(path, want); err != nil {
+			t.Fatal(err)
+		}
+		if err := saveSceneProfile(path, profile); err != nil {
+			t.Fatal(err)
+		}
+		if info, _ := os.Stat(path); info.Mode().Perm() != want {
+			t.Fatalf("mode after save = %v, want %v", info.Mode().Perm(), want)
+		}
+	}
+}
