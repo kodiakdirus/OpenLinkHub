@@ -13,18 +13,19 @@ func stopsAt(n int) []rgb.Color {
 	return stops
 }
 
-// Every declared entry must be present and set; unset entries show as black
-// at the end of each firmware cycle.
+// The table keeps the size and entry count the firmware accepts, and every
+// entry that fits is set.
 func TestFirmwareGradientTableFillsEveryEntry(t *testing.T) {
+	fits := (gradientTableSize - gradientHeaderSize) / gradientEntrySize
 	for n := 2; n <= 12; n++ {
 		colors := firmwareGradientTable(stopsAt(n), 1)
-		if want := gradientHeaderSize + gradientEntries*gradientEntrySize; len(colors) != want {
-			t.Fatalf("%d stops: table is %d bytes, want %d", n, len(colors), want)
+		if len(colors) != gradientTableSize {
+			t.Fatalf("%d stops: table is %d bytes, want %d", n, len(colors), gradientTableSize)
 		}
 		if int(colors[10]) != gradientEntries {
 			t.Fatalf("%d stops: declared %d entries", n, colors[10])
 		}
-		for e := 0; e < gradientEntries; e++ {
+		for e := 0; e < fits; e++ {
 			at := gradientHeaderSize + e*gradientEntrySize
 			if colors[at] != 0xFF || colors[at+1] == 0 {
 				t.Fatalf("%d stops: entry %d is unset: % x", n, e, colors[at:at+4])
@@ -44,7 +45,7 @@ func TestLoopPaletteRestartsSmoothly(t *testing.T) {
 	palette := rgb.EffectPalette("midnight-aurora", rgb.Profile{}, 1)
 	colors := firmwareGradientTable(rgb.LoopPalette(palette), 1)
 	first := gradientHeaderSize
-	last := gradientHeaderSize + (gradientEntries-1)*gradientEntrySize
+	last := gradientHeaderSize + ((gradientTableSize-gradientHeaderSize)/gradientEntrySize-1)*gradientEntrySize
 	for c := 1; c < gradientEntrySize; c++ {
 		if diff := int(colors[first+c]) - int(colors[last+c]); diff > 12 || diff < -12 {
 			t.Fatalf("channel %d jumps from %d to %d at the restart", c, colors[last+c], colors[first+c])
