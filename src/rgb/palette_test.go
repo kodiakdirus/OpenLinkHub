@@ -84,3 +84,27 @@ func TestBrightnessIsClamped(t *testing.T) {
 	checkStops(t, EffectPalette("rainbow", Profile{}, 3), 1)
 	checkStops(t, EffectPalette("rainbow", Profile{}, -1), 0)
 }
+
+func TestLoopPaletteMirrorsOpenPalettes(t *testing.T) {
+	open := EffectPalette("midnight-aurora", Profile{}, 1)
+	loop := LoopPalette(open)
+	if len(loop) != 2*len(open)-1 {
+		t.Fatalf("got %d stops, want %d", len(loop), 2*len(open)-1)
+	}
+	if !sameColor(loop[0], loop[len(loop)-1]) || !sameColor(loop[len(open)-1], open[len(open)-1]) {
+		t.Fatal("loop should run first -> last -> first")
+	}
+	if loop[0].Position != 0 || loop[len(loop)-1].Position != 1 {
+		t.Fatal("positions should span [0, 1]")
+	}
+	if open[len(open)-1].Position != 1 {
+		t.Fatal("LoopPalette changed its input")
+	}
+}
+
+func TestLoopPaletteKeepsClosedPalettes(t *testing.T) {
+	closed := EffectPalette("rainbow", Profile{}, 1)
+	if got := LoopPalette(closed); len(got) != len(closed) {
+		t.Fatalf("closed palette grew from %d to %d stops", len(closed), len(got))
+	}
+}

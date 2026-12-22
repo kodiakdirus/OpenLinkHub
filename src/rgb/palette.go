@@ -113,3 +113,27 @@ func hasPositions(stops []Color) bool {
 	}
 	return false
 }
+
+// LoopPalette returns stops that end where they start, for firmware effects
+// that restart from the first stop. A palette that already ends on its first
+// colour is returned unchanged; any other is mirrored (A B C -> A B C B A) so
+// the restart has no jump. Positions are spread evenly over [0, 1].
+func LoopPalette(stops []Color) []Color {
+	if len(stops) < 2 || sameColor(stops[0], stops[len(stops)-1]) {
+		return stops
+	}
+
+	loop := make([]Color, 0, 2*len(stops)-1)
+	loop = append(loop, stops...)
+	for i := len(stops) - 2; i >= 0; i-- {
+		loop = append(loop, stops[i])
+	}
+	for i := range loop {
+		loop[i].Position = float64(i) / float64(len(loop)-1)
+	}
+	return loop
+}
+
+func sameColor(a, b Color) bool {
+	return a.Red == b.Red && a.Green == b.Green && a.Blue == b.Blue && a.Brightness == b.Brightness
+}

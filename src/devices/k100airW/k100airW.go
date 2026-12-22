@@ -1801,7 +1801,7 @@ func (d *Device) setDeviceColor() {
 		palette := d.clusterPalette
 		d.clusterPaletteMu.Unlock()
 		if palette != nil {
-			d.writeFirmwareGradient(palette, d.clusterGradientSpeed())
+			d.writeFirmwareGradient(rgb.LoopPalette(palette), d.clusterGradientSpeed())
 		}
 		return
 	}
@@ -2476,99 +2476,12 @@ func (d *Device) writeFirmwareGradient(stops []rgb.Color, speed float64) {
 		return
 	}
 
-	var buf = make([]byte, keyboard.BufferSize-2)
-
-	entries := 128
-	entrySize := 4
-	packetSize := entries * entrySize
-
-	colors := make([]byte, packetSize)
-	colors[2] = 0xf4
-	colors[3] = 0xeb
-	colors[4] = 0x01
-	colors[5] = byte(speed * 10)
-	colors[10] = byte(entries)
-
-	type G struct {
-		Red, Green, Blue float64
-		Brightness       float64
-		Position         float64
-	}
-
-	gradients := make([]G, 0, len(stops))
-	for _, v := range stops {
-		gradients = append(gradients, G{
-			Red:        v.Red,
-			Green:      v.Green,
-			Blue:       v.Blue,
-			Brightness: v.Brightness,
-			Position:   v.Position,
-		})
-	}
-
-	sort.Slice(gradients, func(i, j int) bool {
-		return gradients[i].Position < gradients[j].Position
-	})
-
-	if len(gradients) < 2 {
+	colors := firmwareGradientTable(stops, speed)
+	if colors == nil {
 		return
 	}
 
-	if gradients[0].Position > 0 {
-		gradients = append([]G{{Red: gradients[0].Red, Green: gradients[0].Green, Blue: gradients[0].Blue, Brightness: gradients[0].Brightness, Position: 0}}, gradients...)
-	}
-
-	if gradients[len(gradients)-1].Position < 1 {
-		last := gradients[len(gradients)-1]
-		gradients = append(gradients, G{Red: last.Red, Green: last.Green, Blue: last.Blue, Brightness: last.Brightness, Position: 1})
-	}
-
-	pos := 11
-	for i := 0; i < len(gradients)-1; i++ {
-		g1 := gradients[i]
-		g2 := gradients[i+1]
-
-		segmentRange := g2.Position - g1.Position
-		if segmentRange <= 0 {
-			continue
-		}
-
-		segmentEntries := int(segmentRange * float64(entries))
-		if segmentEntries < 1 {
-			segmentEntries = 1
-		}
-
-		for step := 0; step < segmentEntries; step++ {
-			if pos+entrySize > packetSize {
-				break
-			}
-
-			t := float64(step) / float64(segmentEntries)
-			b := g1.Brightness*(1-t) + g2.Brightness*t
-
-			gamma := 2.2
-			corrected := math.Pow(b, gamma)
-
-			Rf := ((g1.Red*(1-t) + g2.Red*t) / 255.0) * corrected
-			Gf := ((g1.Green*(1-t) + g2.Green*t) / 255.0) * corrected
-			Bf := ((g1.Blue*(1-t) + g2.Blue*t) / 255.0) * corrected
-
-			red := byte(math.Round(Rf * 255))
-			green := byte(math.Round(Gf * 255))
-			blue := byte(math.Round(Bf * 255))
-
-			colors[pos] = 0xFF
-			colors[pos+1] = blue
-			colors[pos+2] = green
-			colors[pos+3] = red
-			pos += entrySize
-		}
-	}
-
-	for pos < packetSize {
-		colors[pos] = 0
-		pos++
-	}
+	var buf = make([]byte, keyboard.BufferSize-2)
 
 	buf[0] = 0x04
 	buf[1] = 0xff
@@ -2595,6 +2508,100 @@ func (d *Device) writeFirmwareGradient(stops []rgb.Color, speed float64) {
 		}
 	}
 	d.writeColorCustom(buf, colors)
+}
+
+// Firmware gradient table: an 11-byte header, then gradientEntries entries of
+// 4 bytes (marker, blue, green, red). The buffer must hold every declared
+// entry; a shorter buffer leaves the last entries unset, and the firmware
+// shows them as black at the end of each cycle.
+const (
+	gradientHeaderSize = 11
+	gradientEntries    = 128
+	gradientEntrySize  = 4
+)
+
+// firmwareGradientTable builds the firmware gradient table for the given stops.
+// It returns nil when fewer than two stops are given.
+func firmwareGradientTable(stops []rgb.Color, speed float64) []byte {
+	type G struct {
+		Red, Green, Blue float64
+		Brightness       float64
+		Position         float64
+	}
+
+	gradients := make([]G, 0, len(stops))
+	for _, v := range stops {
+		gradients = append(gradients, G{
+			Red:        v.Red,
+			Green:      v.Green,
+			Blue:       v.Blue,
+			Brightness: v.Brightness,
+			Position:   v.Position,
+		})
+	}
+
+	sort.Slice(gradients, func(i, j int) bool {
+		return gradients[i].Position < gradients[j].Position
+	})
+
+	if len(gradients) < 2 {
+		return nil
+	}
+
+	if gradients[0].Position > 0 {
+		gradients = append([]G{{Red: gradients[0].Red, Green: gradients[0].Green, Blue: gradients[0].Blue, Brightness: gradients[0].Brightness, Position: 0}}, gradients...)
+	}
+
+	if gradients[len(gradients)-1].Position < 1 {
+		last := gradients[len(gradients)-1]
+		gradients = append(gradients, G{Red: last.Red, Green: last.Green, Blue: last.Blue, Brightness: last.Brightness, Position: 1})
+	}
+
+	packetSize := gradientHeaderSize + gradientEntries*gradientEntrySize
+	colors := make([]byte, packetSize)
+	colors[2] = 0xf4
+	colors[3] = 0xeb
+	colors[4] = 0x01
+	colors[5] = byte(speed * 10)
+	colors[10] = byte(gradientEntries)
+
+	pos := gradientHeaderSize
+	for i := 0; i < len(gradients)-1; i++ {
+		g1 := gradients[i]
+		g2 := gradients[i+1]
+
+		// Round segment boundaries, not lengths, so the segments fill the
+		// table exactly.
+		first := int(math.Round(g1.Position * gradientEntries))
+		last := int(math.Round(g2.Position * gradientEntries))
+		segmentEntries := last - first
+		if segmentEntries < 1 {
+			continue
+		}
+
+		for step := 0; step < segmentEntries; step++ {
+			if pos+gradientEntrySize > packetSize {
+				break
+			}
+
+			t := float64(step) / float64(segmentEntries)
+			b := g1.Brightness*(1-t) + g2.Brightness*t
+
+			gamma := 2.2
+			corrected := math.Pow(b, gamma)
+
+			Rf := ((g1.Red*(1-t) + g2.Red*t) / 255.0) * corrected
+			Gf := ((g1.Green*(1-t) + g2.Green*t) / 255.0) * corrected
+			Bf := ((g1.Blue*(1-t) + g2.Blue*t) / 255.0) * corrected
+
+			colors[pos] = 0xFF
+			colors[pos+1] = byte(math.Round(Bf * 255))
+			colors[pos+2] = byte(math.Round(Gf * 255))
+			colors[pos+3] = byte(math.Round(Rf * 255))
+			pos += gradientEntrySize
+		}
+	}
+	return colors
 }
 
 // writeColor will write color data to the device
