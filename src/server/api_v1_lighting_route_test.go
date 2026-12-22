@@ -71,8 +71,10 @@ func TestLightingOwnershipCapabilityResolverFailsClosed(t *testing.T) {
 		want   bool
 	}{
 		{name: "link hub", device: &common.Device{ProductType: common.ProductTypeLinkHub, Instance: &fakeOwnershipDriver{}}, want: true},
-		{name: "k100 air wireless", device: &common.Device{ProductType: common.ProductTypeK100AirWU, Instance: &fakeOwnershipDriver{}}, want: true},
-		{name: "scimitar wireless", device: &common.Device{ProductType: common.ProductTypeScimitarRgbEliteWU, Instance: &fakeOwnershipDriver{}}, want: true},
+		{name: "k100 air usb", device: &common.Device{ProductType: common.ProductTypeK100AirWU, Instance: &fakeOwnershipDriver{}}, want: true},
+		{name: "k100 air slipstream", device: &common.Device{ProductType: common.ProductTypeK100AirW, Instance: &fakeOwnershipDriver{}}, want: true},
+		{name: "scimitar usb", device: &common.Device{ProductType: common.ProductTypeScimitarRgbEliteWU, Instance: &fakeOwnershipDriver{}}, want: true},
+		{name: "scimitar slipstream", device: &common.Device{ProductType: common.ProductTypeScimitarRgbEliteW, Instance: &fakeOwnershipDriver{}}, want: true},
 		{name: "wrong family", device: &common.Device{ProductType: common.ProductTypeK100, Instance: &fakeOwnershipDriver{}}, want: false},
 		{name: "missing reader", device: &common.Device{ProductType: common.ProductTypeLinkHub, Instance: &fakeOwnershipSetterOnly{}}, want: false},
 		{name: "missing writer", device: &common.Device{ProductType: common.ProductTypeLinkHub, Instance: &fakeOwnershipReaderOnly{}}, want: false},

@@ -301,6 +301,11 @@ type ClusterController struct {
 	LedChannels  uint32
 	ChannelId    int
 	WriteColorEx func([]byte, int)
+	// Owner identifies the driver instance that registered the controller,
+	// normally the driver's *Device. Set it when one physical device can be
+	// served by more than one driver under the same serial (USB cable and
+	// wireless receiver). Must be a comparable value such as a pointer.
+	Owner any
 }
 
 type LogLevel int

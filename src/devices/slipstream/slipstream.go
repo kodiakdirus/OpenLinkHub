@@ -72,6 +72,8 @@ type Device struct {
 	sleepChan      chan struct{}
 	instance       *common.Device
 	PollingRates   map[int]string
+	connectMu      sync.Mutex      // guards slipstream.Connected and pendingConnect
+	pendingConnect map[uint16]bool // paired devices with a scheduled Connect()
 }
 
 type DeviceProfile struct {
@@ -137,6 +139,7 @@ func Init(vendorId, productId uint16, _, path string, callback func(device *comm
 		timerSleep:     &time.Ticker{},
 		timerKeepAlive: &time.Ticker{},
 		SharedDevices:  callback,
+		pendingConnect: make(map[uint16]bool),
 		PollingRates: map[int]string{
 			0: "Not Set",
 			1: "125 Hz / 8 msec",
@@ -1044,7 +1047,7 @@ func (d *Device) initAvailableDevices() {
 				return
 			}
 			connect.Call(nil)
-			d.slipstream.Connected[value.ProductId] = true
+			d.setPairedConnected(value.ProductId, true)
 		}
 	}
 }
@@ -1066,95 +1069,133 @@ func (d *Device) setDeviceBatteryLevelByProductId(productId, batteryLevel uint16
 
 // setDeviceStatus will set device status
 func (d *Device) setDeviceStatus(status byte, productId uint16) {
+	broadcast := false
 	for _, v := range d.Devices {
-		if productId == v.ProductId {
-			if _, ok := d.PairedDevices[productId]; ok {
-				setConnected := reflect.ValueOf(d.PairedDevices[productId]).MethodByName("SetConnected")
-				if !setConnected.IsValid() {
-					logger.Log(logger.Fields{"productId": v.ProductId, "method": "SetConnected"}).Warn("Invalid or non-existing method called")
-					return
-				}
+		if productId != v.ProductId {
+			broadcast = true
+			continue
+		}
+		if _, paired := d.PairedDevices[v.ProductId]; !paired {
+			continue
+		}
 
-				connect := reflect.ValueOf(d.PairedDevices[productId]).MethodByName("Connect")
-				if !connect.IsValid() {
-					logger.Log(logger.Fields{"productId": v.ProductId, "method": "Connect"}).Warn("Invalid or non-existing method called")
-					return
-				}
+		setConnected, connect, ok := d.pairedConnectMethods(v.ProductId)
+		if !ok {
+			return
+		}
 
-				switch status {
-				case 0x00:
-					reflectArgs := make([]reflect.Value, 1)
-					reflectArgs[0] = reflect.ValueOf(false)
-					setConnected.Call(reflectArgs)
-					d.slipstream.Connected[v.ProductId] = false
-				case 0x02:
-					go func() {
-						time.Sleep(time.Duration(connectDelay) * time.Millisecond)
-						connect.Call(nil)
-						d.slipstream.Connected[v.ProductId] = true
-					}()
-				}
-			}
-		} else {
-			for _, val := range d.DeviceList {
-				if _, ok := d.PairedDevices[val.ProductId]; ok {
-					setConnected := reflect.ValueOf(d.PairedDevices[val.ProductId]).MethodByName("SetConnected")
-					if !setConnected.IsValid() {
-						logger.Log(logger.Fields{"productId": val.ProductId, "method": "SetConnected"}).Warn("Invalid or non-existing method called")
-						return
-					}
-
-					connect := reflect.ValueOf(d.PairedDevices[val.ProductId]).MethodByName("Connect")
-					if !connect.IsValid() {
-						logger.Log(logger.Fields{"productId": val.ProductId, "method": "Connect"}).Warn("Invalid or non-existing method called")
-						return
-					}
-
-					switch status {
-					case 0x00:
-						reflectArgs := make([]reflect.Value, 1)
-						reflectArgs[0] = reflect.ValueOf(false)
-						setConnected.Call(reflectArgs)
-						d.slipstream.Connected[val.ProductId] = false
-					case 0x02:
-						//
-					case 0x04:
-						if val.DeviceType == common.DeviceTypeMouse {
-							go func() {
-								time.Sleep(time.Duration(connectDelay) * time.Millisecond)
-								connect.Call(nil)
-								d.slipstream.Connected[val.ProductId] = true
-							}()
-						} else {
-							reflectArgs := make([]reflect.Value, 1)
-							reflectArgs[0] = reflect.ValueOf(false)
-							setConnected.Call(reflectArgs)
-							d.slipstream.Connected[val.ProductId] = false
-						}
-					case 0x08:
-						if val.DeviceType == common.DeviceTypeKeyboard {
-							go func() {
-								time.Sleep(time.Duration(connectDelay) * time.Millisecond)
-								connect.Call(nil)
-								d.slipstream.Connected[val.ProductId] = true
-							}()
-						} else {
-							reflectArgs := make([]reflect.Value, 1)
-							reflectArgs[0] = reflect.ValueOf(false)
-							setConnected.Call(reflectArgs)
-							d.slipstream.Connected[val.ProductId] = false
-						}
-					case 0x0c:
-						go func() {
-							time.Sleep(time.Duration(connectDelay) * time.Millisecond)
-							connect.Call(nil)
-							d.slipstream.Connected[val.ProductId] = true
-						}()
-					}
-				}
-			}
+		switch status {
+		case 0x00:
+			d.disconnectPaired(v.ProductId, setConnected)
+		case 0x02:
+			d.scheduleConnect(v.ProductId, connect)
 		}
 	}
+
+	// The paired-device pass runs once per status report. It used to run once
+	// for every non-matching entry in d.Devices, so a receiver with two paired
+	// devices started two concurrent Connect() calls for each of them.
+	if !broadcast {
+		return
+	}
+
+	for _, val := range d.DeviceList {
+		setConnected, connect, ok := d.pairedConnectMethods(val.ProductId)
+		if !ok {
+			if _, paired := d.PairedDevices[val.ProductId]; paired {
+				return
+			}
+			continue
+		}
+
+		switch status {
+		case 0x00:
+			d.disconnectPaired(val.ProductId, setConnected)
+		case 0x02:
+			//
+		case 0x04:
+			if val.DeviceType == common.DeviceTypeMouse {
+				d.scheduleConnect(val.ProductId, connect)
+			} else {
+				d.disconnectPaired(val.ProductId, setConnected)
+			}
+		case 0x08:
+			if val.DeviceType == common.DeviceTypeKeyboard {
+				d.scheduleConnect(val.ProductId, connect)
+			} else {
+				d.disconnectPaired(val.ProductId, setConnected)
+			}
+		case 0x0c:
+			d.scheduleConnect(val.ProductId, connect)
+		}
+	}
+}
+
+// pairedConnectMethods resolves SetConnected and Connect for a paired device.
+// ok is false when the device is not paired or does not implement both.
+func (d *Device) pairedConnectMethods(productId uint16) (setConnected, connect reflect.Value, ok bool) {
+	dev, paired := d.PairedDevices[productId]
+	if !paired {
+		return reflect.Value{}, reflect.Value{}, false
+	}
+
+	setConnected = reflect.ValueOf(dev).MethodByName("SetConnected")
+	if !setConnected.IsValid() {
+		logger.Log(logger.Fields{"productId": productId, "method": "SetConnected"}).Warn("Invalid or non-existing method called")
+		return reflect.Value{}, reflect.Value{}, false
+	}
+
+	connect = reflect.ValueOf(dev).MethodByName("Connect")
+	if !connect.IsValid() {
+		logger.Log(logger.Fields{"productId": productId, "method": "Connect"}).Warn("Invalid or non-existing method called")
+		return reflect.Value{}, reflect.Value{}, false
+	}
+	return setConnected, connect, true
+}
+
+// disconnectPaired marks a paired device offline.
+func (d *Device) disconnectPaired(productId uint16, setConnected reflect.Value) {
+	setConnected.Call([]reflect.Value{reflect.ValueOf(false)})
+	d.setPairedConnected(productId, false)
+}
+
+// scheduleConnect runs one delayed Connect() for a paired device. Status
+// reports often arrive in bursts (for example keyboard-online followed by
+// both-online); while a connect is pending, further requests are dropped so
+// the device driver never runs two Connect() sequences at once.
+func (d *Device) scheduleConnect(productId uint16, connect reflect.Value) {
+	d.connectMu.Lock()
+	if d.pendingConnect[productId] {
+		d.connectMu.Unlock()
+		return
+	}
+	d.pendingConnect[productId] = true
+	d.connectMu.Unlock()
+
+	go func() {
+		defer func() {
+			d.connectMu.Lock()
+			delete(d.pendingConnect, productId)
+			d.connectMu.Unlock()
+		}()
+		time.Sleep(time.Duration(connectDelay) * time.Millisecond)
+		connect.Call(nil)
+		d.setPairedConnected(productId, true)
+	}()
+}
+
+// setPairedConnected records a paired device's link state.
+func (d *Device) setPairedConnected(productId uint16, connected bool) {
+	d.connectMu.Lock()
+	d.slipstream.Connected[productId] = connected
+	d.connectMu.Unlock()
+}
+
+// isPairedConnected reports a paired device's link state.
+func (d *Device) isPairedConnected(productId uint16) bool {
+	d.connectMu.Lock()
+	defer d.connectMu.Unlock()
+	return d.slipstream.Connected[productId]
 }
 
 // monitorDevice will refresh device data
@@ -1173,7 +1214,7 @@ func (d *Device) monitorDevice() {
 						logger.Log(logger.Fields{"error": err}).Error("Unable to read slipstream endpoint")
 					}
 					for _, value := range d.Devices {
-						if d.slipstream.Connected[value.ProductId] {
+						if d.isPairedConnected(value.ProductId) {
 							_, e := d.transfer(value.Endpoint, cmdHeartbeat, nil, true)
 							if e != nil {
 								if d.Debug {
@@ -1235,7 +1276,7 @@ func (d *Device) sleepMonitor() {
 						return
 					}
 					for _, value := range d.Devices {
-						if d.slipstream.Connected[value.ProductId] {
+						if d.isPairedConnected(value.ProductId) {
 							msg, err := d.transfer(value.Endpoint, cmdInactivity, nil, true)
 							if err != nil {
 								if d.Debug {
@@ -1258,7 +1299,7 @@ func (d *Device) sleepMonitor() {
 												continue
 											} else {
 												if inactive >= sleepMode {
-													d.slipstream.Connected[value.ProductId] = false
+													d.setPairedConnected(value.ProductId, false)
 													method.Call(nil)
 												}
 											}
