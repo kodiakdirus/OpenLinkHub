@@ -6,8 +6,8 @@ that OpenLinkHub can offer the same features. Work is tracked in
 
 **Devices covered so far:** K100 AIR and Scimitar RGB Elite Wireless over
 SLIPSTREAM (lighting, settings and stored profiles), the iCUE LINK System Hub (cooling,
-lighting, brightness, Time Warp and stored settings), the TITAN LCD screen, and firmware
-updates of the Scimitar and the hub.
+lighting, brightness, Time Warp and stored settings), the TITAN LCD screen, the VOID ELITE
+Wireless headset, and firmware updates of the Scimitar and the hub.
 
 **How to read this**
 
@@ -438,6 +438,80 @@ is shorter than 1016 bytes. A JPEG whose size is an exact multiple of 1016 would
 the `last` mark. Four other LCD drivers use
 the same check. Found by reading the code, not reproduced.
 
+## VOID ELITE Wireless
+
+Recorded through its own USB receiver (product `0a55`), firmware 0.08. The headset does not
+use the protocol above. Commands are short HID reports on interface 3, and the first byte
+is the command.
+
+### Commands to the headset
+
+| Bytes | Meaning | Status | In OpenLinkHub |
+|---|---|---|---|
+| `c8 01` | software mode, sent when the headset connects | confirmed | yes |
+| `c9 64`, `c9 66` | ask for status, ask for firmware versions | confirmed | yes |
+| `ca 03 <0, 1>` | microphone unmuted, muted | confirmed | missing, it mutes through the sound system |
+| `ca 04 <0, 1>` | voice prompts on, off | confirmed | missing |
+| `ca 05 <0, 1>` | sidetone on, off | confirmed | yes |
+| `ff 0b 00 ff 04 0e 01 05 01 04 00 <level>` | sidetone level, a feature report | confirmed | yes |
+| `cb <count> <register, value> ...` | write to the LED chip, up to 9 pairs | confirmed | yes, colours only |
+
+The sidetone level is a signed number of decibels: 20 x log10(percent / 100), so 100 % is
+`00`, 50 % is `fa` and 0 % is `c0`. OpenLinkHub's table agrees to within one step.
+
+iCUE also sets the microphone's mute and volume with the standard USB audio controls,
+which Linux already offers through its sound system.
+
+### Messages from the headset
+
+| Bytes | Meaning | Status |
+|---|---|---|
+| `64 <buttons> <battery> <link> <charge>` | status | confirmed |
+| `66 <receiver u16> <headset u16>` | firmware versions, `00 08` is 0.08 | inferred, both were the same |
+| `01 01`, `01 02` | volume wheel up, down | confirmed |
+
+- Buttons: `01` is the button that steps through the equalizer presets, `02` is microphone
+  mute and `80` is power.
+- Battery is in percent.
+- Link is `b1` when connected, sometimes `a1`, `33` or `34` while there is no headset, and
+  `31` for a second while it switches off.
+- A mute press only sends the message. iCUE decides, and answers with `ca 03`, the USB audio
+  mute and the red microphone light.
+
+### Lighting
+
+The registers and values match a TI LP5523 LED driver chip (inferred from its public data
+sheet, the chip was not looked at).
+
+| Registers | Meaning |
+|---|---|
+| `1c`, `16`, `17` and `1d`, `18`, `19` | red, green, blue of the left and right logo |
+| `1e` | red microphone light, iCUE uses `56` for muted |
+| `1a` | status light. iCUE flashes it with `2b` about twice a second |
+| `2c`, `26`, `27` and `2d`, `28`, `29` | current of the same six logo lights |
+| `01`, `00` | mode and start of the chip's three program engines |
+| `4c` to `4e`, `4f`, `50` to `6f` | program start addresses, page and memory |
+
+- **Brightness** is set with the six current registers: `af` is 100 %, falling by about `12`
+  per 10 % step to `0f` at 10 %. At 0 % iCUE also stops the engines. OpenLinkHub dims the colours
+  instead.
+- **Colours:** for a static colour iCUE loads a small program into the chip. The values
+  of red, green and blue are at `53`, `5f` and `6b` on page 0. OpenLinkHub writes the colour
+  registers directly, which is simpler and needs no program.
+
+### Done on the PC
+
+Nothing was sent to the headset for the equalizer, stereo or 7.1 sound, microphone boost,
+or for turning auto shut-off on, off or to 5, 10 and 15 minutes. iCUE probably counts the
+shut-off time itself, and then sends a command that has not been recorded.
+
+### To add to OpenLinkHub
+
+- Voice prompts on and off
+- Brightness through the LED chip
+- The `01` button
+- Auto shut-off, once the command is known. The driver stores a sleep time but never uses it
+
 ## Firmware updates
 
 Recorded twice, both times with iCUE reinstalling the version already on the device:
@@ -521,4 +595,5 @@ the coolant is warm. Corsair's firmware must not be added to this repository.
 - LINK hub: stored curves being changed, Device Enumeration, Setup Wizard, Fixed RPM and
   Load Curve presets, Alerts, and how long the hub waits before taking over
 - AIO LCD screen: storing an image on the screen, firmware update
-- VOID ELITE Wireless
+- VOID ELITE Wireless: charging, moving the microphone arm, pairing, firmware update, and
+  the moment auto shut-off acts
