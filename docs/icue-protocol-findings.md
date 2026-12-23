@@ -6,8 +6,8 @@ that OpenLinkHub can offer the same features. Work is tracked in
 
 **Devices covered so far:** K100 AIR and Scimitar RGB Elite Wireless over
 SLIPSTREAM (lighting, settings and stored profiles), a Scimitar firmware update
-over the cable, and the iCUE LINK System Hub (cooling, lighting, brightness and
-Time Warp).
+over the cable, the iCUE LINK System Hub (cooling, lighting, brightness, Time Warp and
+stored settings), and the TITAN LCD screen.
 
 **How to read this**
 
@@ -351,6 +351,89 @@ While Time Warp is on, iCUE keeps sending one fixed colour (`1ecfdf`) for those 
 - LEDs 16 to 19 of the pump head stayed dark in every frame, even with both rings set to
   one colour.
 
+### Device Memory Mode: files `0x6d60` to `0x6d66`
+
+What the hub uses on its own. iCUE reads these files at startup and rewrites them on
+every save, even when only the lighting changed.
+
+| File | Content |
+|---|---|
+| `0x6d65` | start of the lighting: `69 6c 01 00 00 f2`, then file number `0x6d66` |
+| `0x6d66` | the lighting effect, same format as on the K100 AIR, with channels instead of keys |
+| `0x6d60` | start of the cooling: `11 00 00 00 00 00`, then `0x6d61`, `0x6d62`, `0x6d63` |
+| `0x6d61` | `03 00`, count, one byte per channel: `02` follows a curve, `05` no fan or pump |
+| `0x6d62` | `04 00`, count, u16 per channel, all zero here. Probably fixed speeds |
+| `0x6d63` | `05 00`, count, one curve per channel |
+| `0x6d64` | Time Warp, same bytes as file `0x37` |
+
+**Curve format:** `sensor | points | (temperature u16, percent u16) x points`, temperature
+in tenths of a degree. A channel without a curve is `00 00`. The sensor was always `02`,
+the channel of the coolant sensor. The whole file decodes with no bytes left over, but no
+curve was changed while recording.
+
+Static red on all seven devices:
+`7e 20 09 00 00 00 01 ff 00 00 ff 07 02 0d 0e 0f 10 11 12`
+
+- **Confirmed:** switching Device Memory Mode on in iCUE does not change the hub's control
+  mode. iCUE stays in charge and sends the speeds from the stored curves itself.
+- **Inferred:** in hardware mode the hub follows the stored curves. The speeds seen fit the
+  curves, but they were also close to the last speeds iCUE had sent.
+- OpenLinkHub also sets hardware mode when it stops, so these files probably decide what
+  the fans do then. It neither reads nor writes them.
+- The stored curves can only follow the coolant here. A fan set to follow the GPU in iCUE
+  therefore behaves differently once iCUE is closed.
+
+### When iCUE quits or crashes
+
+- **Confirmed, normal quit:** iCUE sets hardware mode (`01 03 00 01`), then sends the
+  screen `03 1e 01` and `03 1d 00`.
+- **Confirmed, crash:** iCUE was ended from Task Manager and all traffic stopped. When it
+  came back 50 seconds later, the hub already reported hardware mode, and nothing had
+  told it to change. The hub leaves software mode by itself. The exact delay is unknown.
+- After both gaps the pump ran at about 2000 RPM and the radiator fans at about 855 RPM,
+  with the coolant unchanged at 37 °C.
+- The first speed and temperature reading after a gap repeats the last one from before it.
+  Software that reconnects should ignore it.
+
+## AIO LCD screen
+
+Recorded on a TITAN 360 LCD, screen firmware 0.1.0.21. The screen is its own USB device
+(product `0c4e`).
+
+**Pictures.** Everything iCUE shows, including clocks, sensors and GIFs, is drawn on the PC
+and sent as 480 x 480 JPEG pictures in 1024 byte packets:
+
+`02 05 | xx | last | packet number u16 | length u16 | up to 1016 bytes of JPEG`
+
+- `last` is 1 on the final packet of a picture. `xx` held leftover bytes from earlier
+  commands, so it probably does not matter.
+- iCUE's frame rate setting goes from 1 to 30. At 30 it sent about 24 to 30 pictures a
+  second, up to 97 kB each.
+- With Device Memory Mode on, iCUE sends no pictures. Its preview then shows a built-in
+  coolant temperature page.
+
+**Settings** are feature reports. Bytes after the listed ones are leftovers.
+
+| Report | Meaning | In OpenLinkHub |
+|---|---|---|
+| `03 0b <percent>` | brightness, 0 to 100 | yes |
+| `03 0c <0 to 3>` | rotation in quarter turns | yes |
+| `03 19` | sent every 27 seconds, probably keeps the picture on | yes |
+| `03 1b 01` | sent with every Device Memory Mode save | no |
+| `03 1e 01`, `03 1d 00` | sent when iCUE quits, probably back to the built-in page | yes |
+| `03 1d 01`, `03 20 00` | sent when iCUE starts, purpose unknown | no |
+
+Because pictures are drawn on the PC, every iCUE screen type can be built without new
+commands. iCUE has: Concentric, Single Bar, Fade Fill, Monitor, Image / GIF, Aperture,
+Dynamic Bar, Pattern Fill, Dual Bar, Turbo, Blank, Constructor (up to three sensors over a
+picture), YouTube Video, Web URL, air quality, Calendar, Clock Face, FPS, and lists that
+rotate through several screens.
+
+**Possible bug in OpenLinkHub:** `transferToLcd` marks the last packet by checking that it
+is shorter than 1016 bytes. A JPEG whose size is an exact multiple of 1016 would never get
+the `last` mark. Four other LCD drivers use
+the same check. Found by reading the code, not reproduced.
+
 ## Firmware updates
 
 Recorded once, on the Scimitar over its cable, with iCUE reinstalling the version
@@ -377,7 +460,7 @@ repository.
 
 - K100 AIR: cable mode, the Disable assignment, the automatic brightness switch
 - Scimitar: normal use on the cable, Button Response Optimization, surface calibration
-- LINK hub: Device Memory Mode, Device Enumeration, Setup Wizard, Fixed RPM and Load
-  Curve presets, Alerts, and what happens when iCUE stops
-- AIO LCD screen
+- LINK hub: stored curves being changed, Device Enumeration, Setup Wizard, Fixed RPM and
+  Load Curve presets, Alerts, and how long the hub waits before taking over
+- AIO LCD screen: storing an image on the screen, firmware update
 - VOID ELITE Wireless
