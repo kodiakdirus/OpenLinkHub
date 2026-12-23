@@ -5,8 +5,9 @@ that OpenLinkHub can offer the same features. Work is tracked in
 [#34](https://github.com/kodiakdirus/OpenLinkHub/issues/34).
 
 **Devices covered so far:** K100 AIR and Scimitar RGB Elite Wireless over
-SLIPSTREAM (lighting, settings and stored profiles), a Scimitar firmware update over the cable, and the startup traffic of
-the iCUE LINK System Hub.
+SLIPSTREAM (lighting, settings and stored profiles), a Scimitar firmware update
+over the cable, and the iCUE LINK System Hub (cooling, lighting, brightness and
+Time Warp).
 
 **How to read this**
 
@@ -282,10 +283,73 @@ safer, and is needed before OpenLinkHub writes stored profiles.
 
 ## iCUE LINK System Hub
 
-Only startup and idle traffic was recorded. iCUE reads speeds from file `0x17` and
-temperatures from `0x21` about once a second, and writes speeds to `0x18` and colours
-to `0x22`. OpenLinkHub uses the same four. iCUE also uses `0x07` and `0x1f`, purpose
-unknown.
+Recorded on firmware 4.1.656 with a TITAN 360 LCD, three RX RGB fans and three LX RGB
+fans. The hub stayed in software mode and refused nothing. No properties changed: every
+setting here is a file write.
+
+| File | Data type | Use | In OpenLinkHub |
+|---|---|---|---|
+| `0x17` | `25 00` | read speeds: count, then `status, rpm u16` per channel | yes |
+| `0x18` | `07 00` | set speeds | yes |
+| `0x1f` | `0e 00` | brightness per channel | **no** |
+| `0x21` | `10 00` | read temperatures: count, then `status, tenths of a degree u16` | yes |
+| `0x22` | `12 00` | colours | yes |
+| `0x37` | `35 00` | Time Warp | yes |
+
+iCUE also uses file `0x07` at startup, purpose unknown.
+
+### Cooling: file `0x18`
+
+`07 00 | count | (channel, 00, percent, 00) x count`
+
+- **Confirmed:** the presets and curves used here run on the PC. The hub only receives
+  percentages. Moving a curve from the coolant sensor to the CPU sensor changed nothing
+  else.
+- Every change resends all channels, normally at most once a second.
+- The LX fans stop at 0 %. At 9 to 19 % they all ran at about 405 RPM, so that is
+  probably their lowest speed.
+- **Unknown:** what the hub does with the fans and pump when the PC stops sending.
+
+Percentages seen with the coolant near 37 °C. These are single points on each curve, not
+the curves themselves.
+
+| Preset | Radiator fan | Pump |
+|---|---|---|
+| Quiet | 14 to 16 | not tried |
+| Balanced | 37 to 41 | not tried |
+| Extreme | 69 to 72 | not tried |
+| TITAN 360 LCD Quiet | about 52 | 52 to 53 |
+| TITAN 360 LCD Balanced | 59 to 60 | 69 |
+| TITAN 360 LCD Extreme | 87 to 90 | 100 |
+
+### Brightness: file `0x1f`
+
+`0e 00 | 13 | level u16 x 19`, in tenths of a percent, one level per channel. iCUE's
+single slider writes the same level to all 19.
+
+- **Confirmed:** at each step iCUE also dims the colours it sends to `0x22`. At 66 % the
+  brightest value fell from 255 to 168, at 33 % to 84, and at 0 % to 0. OpenLinkHub
+  dims in software too.
+- **Unknown:** what the hub itself does with `0x1f`. It may only matter for effects the
+  hub runs on its own, such as Time Warp or stored lighting.
+
+### Time Warp: file `0x37`
+
+`35 00 | count | (channel, direction, speed, 00) x count`, then command `15 01`. iCUE
+sent direction 1 and speed 1 for on, and zeros for off. Its page only has on and off
+switches. The names of these bytes come from OpenLinkHub, which already sends this layout
+and offers other directions and speeds.
+
+While Time Warp is on, iCUE keeps sending one fixed colour (`1ecfdf`) for those fans.
+
+### Colours: file `0x22`
+
+- Lighting is calculated on the PC, about 12 full frames a second. Layers never reach
+  the hub.
+- A frame holds three bytes per LED, by ascending channel: 44 for the TITAN (20 for the
+  pump head, then 24 for the LCD ring), 8 per RX RGB fan and 18 per LX RGB fan.
+- LEDs 16 to 19 of the pump head stayed dark in every frame, even with both rings set to
+  one colour.
 
 ## Firmware updates
 
@@ -313,6 +377,7 @@ repository.
 
 - K100 AIR: cable mode, the Disable assignment, the automatic brightness switch
 - Scimitar: normal use on the cable, Button Response Optimization, surface calibration
-- LINK hub: fan and pump settings, lighting, stored profiles
+- LINK hub: Device Memory Mode, Device Enumeration, Setup Wizard, Fixed RPM and Load
+  Curve presets, Alerts, and what happens when iCUE stops
 - AIO LCD screen
 - VOID ELITE Wireless
