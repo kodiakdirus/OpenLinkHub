@@ -376,10 +376,10 @@ Static red on all seven devices:
 
 - **Confirmed:** switching Device Memory Mode on in iCUE does not change the hub's control
   mode. iCUE stays in charge and sends the speeds from the stored curves itself.
-- **Inferred:** in hardware mode the hub follows the stored curves. The speeds seen fit the
-  curves, but they were also close to the last speeds iCUE had sent.
-- OpenLinkHub also sets hardware mode when it stops, so these files probably decide what
-  the fans do then. It neither reads nor writes them.
+- **Confirmed by the device's owner:** the hub follows its stored curves when neither iCUE
+  nor OpenLinkHub is sending it speeds. The recordings fit this but do not prove it alone.
+- OpenLinkHub also sets hardware mode when it stops, so these files decide what the fans
+  do then. It neither reads nor writes them.
 - The stored curves can only follow the coolant here. A fan set to follow the GPU in iCUE
   therefore behaves differently once iCUE is closed.
 
