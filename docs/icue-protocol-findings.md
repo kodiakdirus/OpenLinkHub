@@ -181,7 +181,7 @@ half. Rain on F1 to F4, for example:
 | Type Lighting | `a2 09` | `02 04 00 00 00` | yes |
 | Visor | `c0 90` | `02 04 04 00 00` | yes |
 | Static Color | `7e 20` | `01 00 00 00 01`, colour | yes |
-| Gradient | `f4 eb` | table | yes, with the bug below |
+| Gradient | `f4 eb` | table | yes, see below |
 | Ripple | `ae 0a` | table | **no** |
 | Solid | `87 00` | table | **no** |
 | Wave | `ea 1f` | table | **no** |
@@ -208,14 +208,14 @@ Time is in tenths of a second. The other fields still need names.
 With 128 entries and 117 keys the program is 9 + 512 + 1 + 117 = 639 bytes. iCUE
 sends it as two writes of 512 and 127 bytes, splitting inside entry 126.
 
-OpenLinkHub fits 125 whole entries in its first write. The remainder of entry 126 is
-zero padding plus the `04` that starts the second write, which makes
+OpenLinkHub used to fit 125 whole entries in its first write. The remainder of entry 126 was
+zero padding plus the `04` that started the second write, which made
 `00 00 00 04`: almost black.
 
-**Proposed fix:** build the whole program first, then split it into writes of at most
-512 bytes, each with its own length. This comes from comparing the bytes and has not
-been tested on a keyboard. The earlier 523-byte table that left the keyboard dark
-(#32) was sent as a single write over 512 bytes, which probably explains it.
+**Fix:** the driver now builds the whole program first, then splits it into writes of at
+most 512 bytes, each with its own length. A test compares the result with iCUE's recorded
+writes. It has not been tested on a keyboard yet. The earlier 523-byte table that left the
+keyboard dark (#32) was sent as a single write over 512 bytes, which probably explains it.
 
 ## K100 AIR settings and keys
 
