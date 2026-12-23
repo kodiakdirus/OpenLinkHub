@@ -5,7 +5,7 @@ that OpenLinkHub can offer the same features. Work is tracked in
 [#34](https://github.com/kodiakdirus/OpenLinkHub/issues/34).
 
 **Devices covered so far:** K100 AIR and Scimitar RGB Elite Wireless over
-SLIPSTREAM, a Scimitar firmware update over the cable, and the startup traffic of
+SLIPSTREAM (lighting, settings and stored profiles), a Scimitar firmware update over the cable, and the startup traffic of
 the iCUE LINK System Hub.
 
 **How to read this**
@@ -46,6 +46,11 @@ command. Behind a SLIPSTREAM receiver the target was `08` for the receiver itsel
 Reply status: `00` ok, `01` invalid argument, `03` invalid state, `05` property not
 supported.
 
+Devices also report on their own. `<device> 01 <property u16> <value>` announces a
+changed property, such as the battery. `<device> 02 <bitmap>` shows which keys or
+buttons are down; on the K100 AIR the bit number is the key's USB HID code. Here the
+Scimitar is `02` and the K100 AIR `03`.
+
 **A second `06` on the same open file adds to the first.** iCUE never put more than
 512 bytes in one `06` when writing lighting or profiles.
 
@@ -65,9 +70,13 @@ supported.
 | `0x13`, `0x14`, `0x15` | application, bootloader and wireless firmware version | | confirmed |
 | `0x20` | current DPI | | confirmed |
 | `0x37` | sent along with the sleep time | stayed 900000 when sleep was set to 10 minutes | unknown |
-| `0x3e` | read before iCUE saves an onboard profile | | unknown |
+| `0x3e` | read before iCUE saves an onboard profile, probably free storage in bytes | 7852032, later 7847936; sometimes 0 | inferred |
+| `0x45` | Windows lock | 0, 1 | confirmed |
+| `0x4a` | what Windows lock blocks, added together | 1 Windows key, 2 Alt+Tab, 4 Alt+F4, 8 Shift+Tab | confirmed |
 | `0x4f`, `0x50`, `0x51` | current DPI stage of onboard profile 1, 2, 3 | always 4 (stage 5) | inferred |
+| `0x62`, `0x63`, `0xb1` | K100 AIR profile, brightness and lock status colours, set together | 1 off, 2 on | confirmed as a group |
 | `0x6e` | selected onboard profile, counted from 0 | 0, 1, 2 | confirmed |
+| `0x78` | K100 AIR PlayStation Mode | 0 off, 4 on | confirmed |
 | `0xd7` | Motion Sense Power Saving | 0, 1 | confirmed |
 
 ## Scimitar RGB Elite Wireless
@@ -114,8 +123,8 @@ File `0x000f` (14 bytes) lists the stored profiles:
 | `4f ad`, `02 a4` | one effect each: Color Pulse, Rainbow | confirmed |
 | `0b b1 02` | unpacked size u32 **big-endian**, then zlib XML: iCUE's own copy | confirmed |
 | `0b b1 01` | points to the XML file | inferred |
-| `3d ac` | points to the two `6e 07` files | inferred |
-| `6e 07` | 10 bytes, two per profile | unknown |
+| `3d ac` | button assignments: which button runs which action file | inferred, same layout as the K100 AIR's `2d 00` |
+| `6e 07` | one action, 10 bytes; the mouse's two are type `04`, meaning unknown | partly understood |
 
 Properties seen in the `3d d4` list, besides lift height and angle snapping:
 
@@ -206,6 +215,71 @@ zero padding plus the `04` that starts the second write, which makes
 been tested on a keyboard. The earlier 523-byte table that left the keyboard dark
 (#32) was sent as a single write over 512 bytes, which probably explains it.
 
+## K100 AIR settings and keys
+
+### Compared with the `k100airW` driver
+
+| Feature | iCUE | OpenLinkHub |
+|---|---|---|
+| Brightness, sleep time, Windows lock and its options | as in the property table | matches |
+| Sleep off | `0x0d` = 0 | always sends 1; only the time can change |
+| Status colours on or off | `0x62`, `0x63`, `0xb1` | missing |
+| PlayStation Mode | `0x78` | missing |
+| Device Memory Mode | see below | missing |
+
+The wireless polling rate was fixed at 1000 Hz in iCUE.
+
+### Key map: file `0x0002`
+
+135 bytes, one per key, in order of USB HID code (Scroll Lock is number 71). `39` is a
+normal key, `38` a key the software handles, `31` a key assigned together with Ctrl.
+Remapping to a letter, a macro and a media key all set `38`. Some special keys use
+`01` or `3f`.
+
+### Device Memory Mode
+
+The layout matches the Scimitar's: the profile list in `0x000f`, a `1e f1` profile file,
+the `3d d4` property list, the `69 6c` layer list, the same effect programs as above, and
+iCUE's own XML. The K100 AIR holds three profiles. The rest is:
+
+| Starts with | Content |
+|---|---|
+| `af 0b` | the 135-byte key map; `3b` normal, `3a` remapped |
+| `2d 00 00 00` | assignments, 8 bytes each: key, `01 00 00`, action file u16, 2 unknown bytes |
+| `6e 07` | one action |
+
+Example, Scroll Lock types A: assignment `47 01 00 00 6b 6d 61 00`, and file `0x6d6b` holds
+`6e 07 01 00 00 00 00 00 01 04`. `47` is Scroll Lock and `04` is A.
+
+Property list entries, besides `0x4a`: `0x49` profile colour, `0x5c` brightness colour,
+`0x5d` lock on colour, `0x5e` lock off colour, all B G R. `0x9e`, `0x9f` and `0xa1` are
+unknown.
+
+### Deleting a stored profile can fail over wireless
+
+iCUE tried 11 times over SLIPSTREAM to delete files of a test profile. The keyboard
+refused every time with status `03`, invalid state. iCUE still reported "successfully
+deleted", but the profile stayed. After the keyboard was connected by cable, the same
+delete worked, and the profile list then showed one profile.
+
+The cause is not proven. The Scimitar accepts the same command over wireless, but it runs
+in mode 2 and the K100 AIR in mode 6. The file numbers had also been used for wireless
+lighting shortly before.
+
+For OpenLinkHub this means:
+
+- Check the reply to every delete, and read the profile list again before reporting success.
+- If the keyboard refuses, say so and suggest the cable.
+- Saving still worked after a refused delete, by creating and writing the same files again.
+
+### File numbers are shared
+
+Stored profiles and live wireless effects use the same numbers, from `0x6d60` up. iCUE
+takes the first free ones. `k100airW` always uses `0x6d65`, and on the tested keyboard the
+default stored profile keeps its lighting in `0x6d65`. No damage was seen, but iCUE
+may have repaired the file before it was read. Picking a free number would be
+safer, and is needed before OpenLinkHub writes stored profiles.
+
 ## iCUE LINK System Hub
 
 Only startup and idle traffic was recorded. iCUE reads speeds from file `0x17` and
@@ -237,7 +311,7 @@ repository.
 
 ## Not recorded yet
 
-- K100 AIR: key assignments, macros, polling rate, sleep, Device Memory Mode, cable mode
+- K100 AIR: cable mode, the Disable assignment, the automatic brightness switch
 - Scimitar: normal use on the cable, Button Response Optimization, surface calibration
 - LINK hub: fan and pump settings, lighting, stored profiles
 - AIO LCD screen
