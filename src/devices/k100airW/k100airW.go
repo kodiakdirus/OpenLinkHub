@@ -143,6 +143,8 @@ var (
 	cmdWritePerformance       = []byte{0x01}
 	cmdConnectionMode         = []byte{0x01, 0x3a}
 	cmdOpenSleepWriteEndpoint = []byte{0x01, 0x0d, 0x00, 0x01}
+	cmdSleepOff               = []byte{0x01, 0x0d, 0x00, 0x00}
+	defaultSleepMode          = 15
 	cmdAutoBrightness         = map[int][]byte{0: {0x01, 0xc4, 0x00}, 1: {0x01, 0xc5, 0x00}}
 	cmdHeartbeat              = []byte{0x12}
 	bufferSize                = 64
@@ -225,6 +227,7 @@ func Init(vendorId, slipstreamId, productId uint16, dev *common.Slipstream, endp
 			"visor":         "Visor",
 		},
 		SleepModes: map[int]string{
+			0:  "Off",
 			1:  "1 minute",
 			5:  "5 minutes",
 			10: "10 minutes",
@@ -812,7 +815,7 @@ func (d *Device) saveDeviceProfile() {
 		deviceProfile.Layout = "US"
 		deviceProfile.ControlDial = 1
 		deviceProfile.BrightnessLevel = 1000
-		deviceProfile.SleepMode = 15
+		deviceProfile.SleepMode = defaultSleepMode
 		deviceProfile.PollingRate = 4
 		deviceProfile.AutoBrightness = 1
 	} else {
@@ -826,12 +829,6 @@ func (d *Device) saveDeviceProfile() {
 			deviceProfile.Layout = "US"
 		} else {
 			deviceProfile.Layout = d.DeviceProfile.Layout
-		}
-
-		if d.DeviceProfile.SleepMode == 0 {
-			deviceProfile.SleepMode = 15
-		} else {
-			deviceProfile.SleepMode = d.DeviceProfile.SleepMode
 		}
 
 		// Upgrade process
@@ -918,7 +915,8 @@ func (d *Device) loadDeviceProfiles() {
 	}
 
 	for _, fi := range files {
-		pf := &DeviceProfile{}
+		// Profiles without a sleep time keep the default. A stored 0 means off.
+		pf := &DeviceProfile{SleepMode: defaultSleepMode}
 		if fi.IsDir() {
 			continue // Exclude folders if any
 		}
@@ -994,6 +992,14 @@ func (d *Device) setSleepTimer() uint8 {
 		return 0
 	}
 	if d.DeviceProfile != nil {
+		if d.DeviceProfile.SleepMode == 0 {
+			if _, err := d.transfer(cmdSleepOff, nil); err != nil {
+				logger.Log(logger.Fields{"error": err, "serial": d.Serial}).Warn("Unable to turn off device sleep")
+				return 0
+			}
+			return 1
+		}
+
 		_, err := d.transfer(cmdOpenSleepWriteEndpoint, nil)
 		if err != nil {
 			logger.Log(logger.Fields{"error": err, "serial": d.Serial}).Warn("Unable to change device sleep timer")
