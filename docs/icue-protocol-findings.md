@@ -510,6 +510,7 @@ is the command.
 | `ca 05 <0, 1>` | sidetone on, off | confirmed | yes |
 | `ff 0b 00 ff 04 0e 01 05 01 04 00 <level>` | sidetone level, a feature report | confirmed | yes |
 | `cb <count> <register, value> ...` | write to the LED chip, up to 9 pairs | confirmed | yes, colours only |
+| `ff 08 00 ff 04 00 01 03 70 07 00 c0` | sent when the auto shut-off time is up, a feature report padded with zeros to 64 bytes | recorded once, effect not confirmed | missing |
 
 The sidetone level is a signed number of decibels: 20 x log10(percent / 100), so 100 % is
 `00`, 50 % is `fa` and 0 % is `c0`. OpenLinkHub's table agrees to within one step.
@@ -557,15 +558,27 @@ sheet, the chip was not looked at).
 ### Done on the PC
 
 Nothing was sent to the headset for the equalizer, stereo or 7.1 sound, microphone boost,
-or for turning auto shut-off on, off or to 5, 10 and 15 minutes. iCUE probably counts the
-shut-off time itself, and then sends a command that has not been recorded.
+or for turning auto shut-off on, off or to 5, 10 and 15 minutes.
+
+### Auto shut-off
+
+iCUE counts the time itself. With 5 minutes set, it sent the `ff 08 00 ...` report above once,
+five minutes after its log said the countdown was reset, and the log called that moment
+"auto shutdown". Sound playing on the PC cancels the countdown.
+
+What the report does is not proven. The headset stayed connected and sent none of its usual
+power-off messages, but the headset used for the test has a fault, so it may not have reacted
+as a working one would. iCUE's log also calls the timer type "Beep", so the report could be a
+warning sound instead. The last byte, `c0`, may be left over from the sidetone report, where
+the same value means 0 %.
 
 ### To add to OpenLinkHub
 
 - Voice prompts on and off
 - Brightness through the LED chip
 - The `01` button
-- Auto shut-off, once the command is known. The driver stores a sleep time but never uses it
+- Auto shut-off, once the command is seen working on a headset without a fault. The driver
+  stores a sleep time but never uses it
 
 ## Firmware updates
 
@@ -651,4 +664,4 @@ the coolant is warm. Corsair's firmware must not be added to this repository.
   Load Curve presets, Alerts, and how long the hub waits before taking over
 - AIO LCD screen: firmware update, reading a stored picture back
 - VOID ELITE Wireless: charging, moving the microphone arm, pairing, firmware update, and
-  the moment auto shut-off acts
+  auto shut-off on a headset without a fault
