@@ -6,8 +6,8 @@ that OpenLinkHub can offer the same features. Work is tracked in
 
 **Devices covered so far:** K100 AIR and Scimitar RGB Elite Wireless over
 SLIPSTREAM (lighting, settings and stored profiles), the iCUE LINK System Hub (cooling,
-lighting, brightness, Time Warp and stored settings), the TITAN LCD screen, and firmware
-updates of the Scimitar and the hub.
+lighting, brightness, Time Warp, stored settings and Device Enumeration), the TITAN LCD
+screen, the VOID ELITE Wireless headset, and firmware updates of the Scimitar and the hub.
 
 **How to read this**
 
@@ -399,6 +399,22 @@ Static red on all seven devices:
 - The first speed and temperature reading after a gap repeats the last one from before it.
   Software that reconnects should ignore it.
 
+### Device Enumeration
+
+This button in iCUE makes the hub look for its devices again. All confirmed:
+
+1. iCUE sends `1a 01`. The hub accepts it and restarts everything on its chain, including the
+   LCD screen, which also reconnects over USB.
+2. iCUE sends `12` once a second. The reply status is `01` while the hub is busy and `00` when it
+   has finished, after 10 seconds here.
+3. iCUE reads the stored settings and the device list (file `0x36`) again, sets Time Warp and
+   writes the stored lighting and curves back. Then it asks for a restart of iCUE.
+
+iCUE reads and sets no speeds while the hub is busy. Right afterwards the pump reported 2892 RPM
+and the fans up to 1453, which look like power-on speeds. They were back to normal about
+3 seconds after iCUE set them again. The coolant stayed between 37.1 and 37.5 °C on an idle PC.
+Whether the pump paused during the 10 seconds is unknown.
+
 ## AIO LCD screen
 
 Recorded on a TITAN 360 LCD, screen firmware 0.1.0.21. The screen is its own USB device
@@ -422,9 +438,10 @@ and sent as 480 x 480 JPEG pictures in 1024 byte packets:
 |---|---|---|
 | `03 0b <percent>` | brightness, 0 to 100 | yes |
 | `03 0c <0 to 3>` | rotation in quarter turns | yes |
-| `03 19` | sent every 27 seconds, probably keeps the picture on | yes |
-| `03 1b 01` | sent with every Device Memory Mode save | no |
-| `03 1e 01`, `03 1d 00` | sent when iCUE quits, probably back to the built-in page | yes |
+| `03 19 <0, 1>` | sent every 27 seconds, probably keeps the picture on. The value was 0 while a stored picture was selected and 1 with the built-in page (inferred) | yes, with 0 |
+| `03 1b <0, 1>` | what the screen shows by itself: 0 is the stored picture, 1 is the built-in page | no |
+| `03 1c <checksum u32>` | sent after storing a picture | no |
+| `03 1e <0, 1>`, `03 1d 00` | sent when iCUE quits, probably back to the built-in page | yes |
 | `03 1d 01`, `03 20 00` | sent when iCUE starts, purpose unknown | no |
 
 Because pictures are drawn on the PC, every iCUE screen type can be built without new
@@ -433,10 +450,122 @@ Dynamic Bar, Pattern Fill, Dual Bar, Turbo, Blank, Constructor (up to three sens
 picture), YouTube Video, Web URL, air quality, Calendar, Clock Face, FPS, and lists that
 rotate through several screens.
 
-**Possible bug in OpenLinkHub:** `transferToLcd` marks the last packet by checking that it
-is shorter than 1016 bytes. A JPEG whose size is an exact multiple of 1016 would never get
-the `last` mark. Four other LCD drivers use
-the same check. Found by reading the code, not reproduced.
+**Bug in OpenLinkHub:** the last packet is not marked when a picture is an exact multiple of
+1016 bytes. See #38 and #43.
+
+These can be read (feature reports):
+
+| Report | Meaning | Status |
+|---|---|---|
+| `13` | 1 when the screen is ready. After a restart iCUE asks once a second; it took 12 seconds | inferred |
+| `05` | firmware version as text, from byte 6 | confirmed |
+| `0f` | checksum of the stored picture, 0 when nothing is stored | confirmed |
+| `0b` | free storage in bytes. It fell by 131072 after storing a small picture | inferred |
+
+### Storing a picture on the screen
+
+With Device Memory Mode on, iCUE can store one picture or animation, which the screen then
+shows without any software. Recorded with a still picture and with a 22 frame animation.
+
+**The file** is a short header followed by ordinary JPEG pictures:
+
+`width u16 | height u16 | 01 | frame count u16 | delay u16 | size of each JPEG u32 ... | JPEGs`
+
+- Width and height are **big-endian**, 480 x 480. Everything else is little-endian.
+- The delay is per frame in milliseconds (inferred): 41 for the animation, 995 for the still picture.
+- The purpose of the byte `01` is unknown.
+
+**The upload** uses 1024 byte packets on the same endpoint as normal pictures:
+
+`02 06 | file size u32 | block u16 | 01 00 | last packet of block | last block | length u16 | packet number u16 | up to 1008 bytes`
+
+1. Read report `0f`. If the checksum is already the wanted one, skip to step 5.
+2. Read report `0b`.
+3. Send block 0, which is one packet with four zero bytes. Then send the file in blocks of 131072
+   bytes, numbered from 1. Packet numbers start at 0 in every block.
+4. After each block the screen reports `01 00 01 00 00 00 <percent>`. iCUE sends two blocks
+   at the start and then one more after each report. Right after the last packet it sends
+   `03 1c <checksum>`, the CRC-32 (as in zip files) of the JPEGs only, without the header.
+5. Send `03 1b 00` to show the stored picture.
+
+The checksum was recalculated and matched for both files. The animation was 1.8 MB and took
+1.2 seconds. Choosing the same animation again sent only steps 1 and 5.
+
+Not known: the size limit, and what the screen does with a damaged or interrupted upload.
+
+## VOID ELITE Wireless
+
+Recorded through its own USB receiver (product `0a55`), firmware 0.08. The headset does not
+use the protocol above. Commands are short HID reports on interface 3, and the first byte
+is the command.
+
+### Commands to the headset
+
+| Bytes | Meaning | Status | In OpenLinkHub |
+|---|---|---|---|
+| `c8 01` | software mode, sent when the headset connects | confirmed | yes |
+| `c9 64`, `c9 66` | ask for status, ask for firmware versions | confirmed | yes |
+| `ca 03 <0, 1>` | microphone unmuted, muted | confirmed | missing, it mutes through the sound system |
+| `ca 04 <0, 1>` | voice prompts on, off | confirmed | missing |
+| `ca 05 <0, 1>` | sidetone on, off | confirmed | yes |
+| `ff 0b 00 ff 04 0e 01 05 01 04 00 <level>` | sidetone level, a feature report | confirmed | yes |
+| `cb <count> <register, value> ...` | write to the LED chip, up to 9 pairs | confirmed | yes, colours only |
+
+The sidetone level is a signed number of decibels: 20 x log10(percent / 100), so 100 % is
+`00`, 50 % is `fa` and 0 % is `c0`. OpenLinkHub's table agrees to within one step.
+
+iCUE also sets the microphone's mute and volume with the standard USB audio controls,
+which Linux already offers through its sound system.
+
+### Messages from the headset
+
+| Bytes | Meaning | Status |
+|---|---|---|
+| `64 <buttons> <battery> <link> <charge>` | status | confirmed |
+| `66 <receiver u16> <headset u16>` | firmware versions, `00 08` is 0.08 | inferred, both were the same |
+| `01 01`, `01 02` | volume wheel up, down | confirmed |
+
+- Buttons: `01` is the button that steps through the equalizer presets, `02` is microphone
+  mute and `80` is power.
+- Battery is in percent.
+- Link is `b1` when connected, sometimes `a1`, `33` or `34` while there is no headset, and
+  `31` for a second while it switches off.
+- A mute press only sends the message. iCUE decides, and answers with `ca 03`, the USB audio
+  mute and the red microphone light.
+
+### Lighting
+
+The registers and values match a TI LP5523 LED driver chip (inferred from its public data
+sheet, the chip was not looked at).
+
+| Registers | Meaning |
+|---|---|
+| `1c`, `16`, `17` and `1d`, `18`, `19` | red, green, blue of the left and right logo |
+| `1e` | red microphone light, iCUE uses `56` for muted |
+| `1a` | status light. iCUE flashes it with `2b` about twice a second |
+| `2c`, `26`, `27` and `2d`, `28`, `29` | current of the same six logo lights |
+| `01`, `00` | mode and start of the chip's three program engines |
+| `4c` to `4e`, `4f`, `50` to `6f` | program start addresses, page and memory |
+
+- **Brightness** is set with the six current registers: `af` is 100 %, falling by about `12`
+  per 10 % step to `0f` at 10 %. At 0 % iCUE also stops the engines. OpenLinkHub dims the colours
+  instead.
+- **Colours:** for a static colour iCUE loads a small program into the chip. The values
+  of red, green and blue are at `53`, `5f` and `6b` on page 0. OpenLinkHub writes the colour
+  registers directly, which is simpler and needs no program.
+
+### Done on the PC
+
+Nothing was sent to the headset for the equalizer, stereo or 7.1 sound, microphone boost,
+or for turning auto shut-off on, off or to 5, 10 and 15 minutes. iCUE probably counts the
+shut-off time itself, and then sends a command that has not been recorded.
+
+### To add to OpenLinkHub
+
+- Voice prompts on and off
+- Brightness through the LED chip
+- The `01` button
+- Auto shut-off, once the command is known. The driver stores a sleep time but never uses it
 
 ## Firmware updates
 
@@ -518,7 +647,8 @@ the coolant is warm. Corsair's firmware must not be added to this repository.
 
 - K100 AIR: cable mode, the Disable assignment, the automatic brightness switch
 - Scimitar: normal use on the cable, Button Response Optimization, surface calibration
-- LINK hub: stored curves being changed, Device Enumeration, Setup Wizard, Fixed RPM and
+- LINK hub: stored curves being changed, Setup Wizard, Fixed RPM and
   Load Curve presets, Alerts, and how long the hub waits before taking over
-- AIO LCD screen: storing an image on the screen, firmware update
-- VOID ELITE Wireless
+- AIO LCD screen: firmware update, reading a stored picture back
+- VOID ELITE Wireless: charging, moving the microphone arm, pairing, firmware update, and
+  the moment auto shut-off acts
