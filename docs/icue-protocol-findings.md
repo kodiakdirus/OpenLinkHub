@@ -5,9 +5,9 @@ that OpenLinkHub can offer the same features. Work is tracked in
 [#34](https://github.com/kodiakdirus/OpenLinkHub/issues/34).
 
 **Devices covered so far:** K100 AIR and Scimitar RGB Elite Wireless over
-SLIPSTREAM (lighting, settings and stored profiles), a Scimitar firmware update
-over the cable, the iCUE LINK System Hub (cooling, lighting, brightness, Time Warp and
-stored settings), and the TITAN LCD screen.
+SLIPSTREAM (lighting, settings and stored profiles), the iCUE LINK System Hub (cooling,
+lighting, brightness, Time Warp and stored settings), the TITAN LCD screen, and firmware
+updates of the Scimitar and the hub.
 
 **How to read this**
 
@@ -17,8 +17,9 @@ stored settings), and the TITAN LCD screen.
 - **Unknown:** seen, meaning not known.
 
 Nothing here has been tested by sending it from OpenLinkHub, unless OpenLinkHub
-already used it. Only iCUE's normal USB traffic was observed; iCUE itself was not
-decompiled. Raw recordings are not published, because they can contain typed
+already used it. The sources are iCUE's normal USB traffic, its window, its logs, the
+files it downloads, and which servers it contacts. iCUE itself was not decompiled and
+its encrypted connections were not opened. Raw recordings are not published, because they can contain typed
 input and Corsair's firmware.
 
 Numbers are little-endian unless stated. Bytes are hexadecimal.
@@ -322,6 +323,9 @@ the curves themselves.
 | TITAN 360 LCD Balanced | 59 to 60 | 69 |
 | TITAN 360 LCD Extreme | 87 to 90 | 100 |
 
+LX fans told to run at 0 % idle at about 405 rpm for roughly 40 seconds before they stop.
+iCUE also sends them 31 % for the first 8 to 15 seconds after it starts.
+
 ### Brightness: file `0x1f`
 
 `0e 00 | 13 | level u16 x 19`, in tenths of a percent, one level per channel. iCUE's
@@ -436,25 +440,79 @@ the same check. Found by reading the code, not reproduced.
 
 ## Firmware updates
 
-Recorded once, on the Scimitar over its cable, with iCUE reinstalling the version
-already on it.
+Recorded twice, both times with iCUE reinstalling the version already on the device:
+the Scimitar over its cable, and the LINK hub.
 
-1. `01 03 00 01`: hardware mode.
-2. `01 03 00 03`: bootloader. The mouse reconnects.
-3. `0d 00 03 00`: open file `0x0003`.
-4. `06 00 <length u32>`, then `07 00` packets of 61 bytes. The mouse answers each one.
-5. `05 01`: close.
-6. `16 00 01 03 00 01 01 <checksum u32>`: finish. The mouse restarts, and iCUE reads
-   the version back.
+### Sequence
 
-The checksum is CRC-32/MPEG-2 (polynomial `04C11DB7`, start `FFFFFFFF`, no reflection,
-no final XOR) over the image. It matched exactly.
+| Step | Scimitar | LINK hub |
+|---|---|---|
+| 1. Hardware mode | `01 03 00 01` | `01 03 00 01` |
+| 2. Bootloader, then the device reconnects | `01 03 00 03` | `01 03 00 09` (no reply) |
+| 3. Open file `0x0003` | `0d 00 03 00` | `0d 00 03 00` |
+| 4. Write the image, one reply per packet | `06 00 <length u32>`, then `07 00` | the same |
+| 5. Close | `05 01` | `05 01` |
+| 6. Finish, then the device restarts | `16 00 01 03 00 01 01 <checksum u32>` | the same |
 
-**Do not build an installer from this yet.** Unknown: whether the bootloader checks
-the model or a signature, how it reports a bad image, and how to recover from an
-interrupted transfer. iCUE's log shows the LINK hub taking two images with a restart
-after each, which has not been recorded. Corsair's firmware must not be added to this
-repository.
+- The image is sent exactly as it is in the update file, padded with zeros at the end.
+- The checksum is CRC-32/MPEG-2 (polynomial `04C11DB7`, start `FFFFFFFF`, no
+  reflection, no final XOR) over the image. It matched on both devices.
+- The hub's USB packets are 512 bytes normally but **128 bytes in the bootloader**, so
+  read the size again after the reconnect.
+- iCUE's log calls mode `9` the "secondary bootloader".
+- After the restart iCUE asked the hub for its mode once a second, waited about
+  5 seconds more, and only then went back to software mode (`01 03 00 02`).
+
+### Cooling during a hub update
+
+| Time | Event |
+|---|---|
+| 0 s | hardware mode; iCUE stops sending speeds |
+| 5.3 s | bootloader |
+| 7.1 to 11.7 s | 255,444 bytes written in 2,061 packets |
+| 11.9 s | checksum accepted, restart |
+| 22.9 s | software mode again |
+| 24.3 s | first new speeds sent |
+
+The first new reading, 1.4 seconds after the hub was back in software mode, was 2212 rpm
+for the pump and about 420 rpm for the radiator fans, which had been near 915. The fans
+took about 11 seconds to recover, and the pump dipped to 1344 rpm on the way. Coolant
+stayed between 37.5 and 37.8 °C on an idle PC. What the pump and fans do **while** the
+image is being written is unknown, because nothing reports speeds then.
+
+### Update files
+
+- Everything comes from `www3.corsair.com` over HTTPS. The full address of the firmware
+  files is not known yet.
+- iCUE has a key for each device, such as `LINKSYSTEMHUB` or `K100RGBAIRWIRELESS`, and
+  downloads one small JSON index per device at every start and on "Check for Updates".
+- An index entry holds `version`, `release-date`, `source` (a ZIP name), `integrity`
+  (SHA-512 of the ZIP) and `provides` (the firmware versions inside). It can also have
+  `depends-on` and `requires`. The K100 AIR uses these to install its application
+  before its radio firmware. The hub's index also has an entry for older iCUE versions.
+- The ZIP is downloaded only when the update starts. It holds the `.bin` image and a JSON
+  manifest with the USB vendor and product id, the image type, the version, a SHA-512
+  of the image and the protocol version.
+- The Scimitar's manifest also has an RSASSA-PSS-SHA256 signature. **The hub's has none.**
+  The mouse's signature was not sent over USB, so iCUE probably checks it on the PC
+  (inferred).
+- A hub ZIP can hold one or two images. When the hub was already stuck in its bootloader,
+  iCUE installed a second bootloader first and the application after it. With an
+  up-to-date bootloader it sent the application only.
+
+After a hub update iCUE says its "autodetection procedure" is complete and asks for a
+restart of iCUE. The hub had listed all its devices again before that. Device Enumeration
+in the hub's settings may lead to the same message, but has not been recorded.
+
+### Before anyone writes an installer
+
+**Do not build one from this yet.** Unknown: whether a bootloader checks the model or a
+signature, how it reports a bad image, and how to recover from an interrupted transfer.
+iCUE did recover this hub once from its bootloader, by the same route.
+
+An installer should at least refuse an image unless the vendor and product id, both
+SHA-512 values and any signature match, and refuse a hub update while the PC is busy or
+the coolant is warm. Corsair's firmware must not be added to this repository.
 
 ## Not recorded yet
 
