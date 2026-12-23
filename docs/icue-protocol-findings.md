@@ -1,0 +1,244 @@
+# How iCUE talks to Corsair devices
+
+Findings from watching iCUE 5.52.93 control real devices over USB, collected so
+that OpenLinkHub can offer the same features. Work is tracked in
+[#34](https://github.com/kodiakdirus/OpenLinkHub/issues/34).
+
+**Devices covered so far:** K100 AIR and Scimitar RGB Elite Wireless over
+SLIPSTREAM, a Scimitar firmware update over the cable, and the startup traffic of
+the iCUE LINK System Hub.
+
+**How to read this**
+
+- **Confirmed:** the setting was seen changing in iCUE when the command was sent,
+  or the value matches one known from elsewhere.
+- **Inferred:** fits the traffic, but nothing proves it yet.
+- **Unknown:** seen, meaning not known.
+
+Nothing here has been tested by sending it from OpenLinkHub, unless OpenLinkHub
+already used it. Only iCUE's normal USB traffic was observed; iCUE itself was not
+decompiled. Raw recordings are not published, because they can contain typed
+input and Corsair's firmware.
+
+Numbers are little-endian unless stated. Bytes are hexadecimal.
+
+## Commands
+
+iCUE's log calls the protocol "bragi". A report starts with the target, then the
+command. Behind a SLIPSTREAM receiver the target was `08` for the receiver itself,
+`0a` for the Scimitar and `0b` for the K100 AIR. On the cable the Scimitar used `08`.
+
+| Command | Meaning |
+|---|---|
+| `01 <property u16> <value>` | set property |
+| `02 <property u16>` | get property |
+| `05 01 <handle>` | close file |
+| `06 <handle> <length u32> <data>` | write |
+| `07 <handle> <data>` | continue the write |
+| `08`, `09` | read, get size |
+| `0b <file u16>` | create file |
+| `0c <file u16>` | delete file |
+| `0d <handle> <file u16>` | open file |
+| `12` | ping |
+| `15` | commit |
+| `16` | finish a firmware image |
+
+Reply status: `00` ok, `01` invalid argument, `03` invalid state, `05` property not
+supported.
+
+**A second `06` on the same open file adds to the first.** iCUE never put more than
+512 bytes in one `06` when writing lighting or profiles.
+
+## Properties
+
+| Property | Meaning | Values | Status |
+|---|---|---|---|
+| `0x02` | brightness | tenths of a percent, 0 to 1000 | confirmed |
+| `0x03` | control mode | 1 hardware, 2 software, 3 bootloader, 6 software on the K100 AIR | confirmed |
+| `0x06` | lift height | 2 low, 3 medium, 4 high, 6 calibrated | confirmed |
+| `0x07` | angle snapping | 0, 1 | confirmed |
+| `0x0b` | Power Saving Mode | 0, 1 | confirmed |
+| `0x0d` | sleep on or off | 0, 1 | confirmed |
+| `0x0e` | sleep time | milliseconds | confirmed |
+| `0x0f` | battery | tenths of a percent | confirmed |
+| `0x11`, `0x12` | USB vendor and product id | | confirmed |
+| `0x13`, `0x14`, `0x15` | application, bootloader and wireless firmware version | | confirmed |
+| `0x20` | current DPI | | confirmed |
+| `0x37` | sent along with the sleep time | stayed 900000 when sleep was set to 10 minutes | unknown |
+| `0x3e` | read before iCUE saves an onboard profile | | unknown |
+| `0x4f`, `0x50`, `0x51` | current DPI stage of onboard profile 1, 2, 3 | always 4 (stage 5) | inferred |
+| `0x6e` | selected onboard profile, counted from 0 | 0, 1, 2 | confirmed |
+| `0xd7` | Motion Sense Power Saving | 0, 1 | confirmed |
+
+## Scimitar RGB Elite Wireless
+
+### Compared with the `scimitarW` driver
+
+| Feature | iCUE | OpenLinkHub |
+|---|---|---|
+| Lift height, angle snapping, DPI, button map, light layout | as above and below | matches |
+| Motion Sense Power Saving | `0xd7` | missing |
+| Power Saving Mode | `0x0b` | missing |
+| Sleep off | `0x0d` = 0 | always sends 1, as `cmdOpenSleepWriteEndpoint`; only the time can change |
+| Sleep time | `0x0e` | sends it to `0x0e` and also to `0x37` |
+| Brightness | sets `0x02` on the mouse | dims the colours in software |
+| Device Memory Mode | see below | missing |
+
+Button Response Optimization is in both; it was not changed during the recording.
+
+### Buttons: file `0x0002`
+
+17 bytes: 5 core buttons, then side buttons 1 to 12. `01` means the mouse acts by
+itself, `00` means the software handles the press. Assigning a keyboard key, a
+macro or a media key all just set `00`; iCUE does the rest on the computer.
+
+### Colours
+
+12 bytes per frame at about 25 frames a second: four reds, four greens, four blues.
+The lights are, in order, logo, side buttons, DPI light and profile light.
+
+### Device Memory Mode
+
+Turning it on did not change the control mode, and iCUE kept sending colour frames.
+While iCUE runs, it imitates the stored profile.
+
+File `0x000f` (14 bytes) lists the stored profiles:
+`13 00 | 05 00 | up to five file numbers`. Each profile is a set of files:
+
+| Starts with | Content | Status |
+|---|---|---|
+| `1e f1` | the profile: file numbers of its parts, name length u16, name | confirmed |
+| `3d d4` | property list: count u16, then property u16 and value u32 each | confirmed |
+| `af 0b` | the 17-byte button map | confirmed |
+| `69 6c` | lighting layer list, as on the K100 AIR | confirmed |
+| `4f ad`, `02 a4` | one effect each: Color Pulse, Rainbow | confirmed |
+| `0b b1 02` | unpacked size u32 **big-endian**, then zlib XML: iCUE's own copy | confirmed |
+| `0b b1 01` | points to the XML file | inferred |
+| `3d ac` | points to the two `6e 07` files | inferred |
+| `6e 07` | 10 bytes, two per profile | unknown |
+
+Properties seen in the `3d d4` list, besides lift height and angle snapping:
+
+| Property | Meaning |
+|---|---|
+| `0x18` to `0x1c` | DPI of stages 1 to 5 |
+| `0x1d` | sniper DPI |
+| `0x1f` | which stages are on, bit 0 = stage 1 (inferred: only stage 5 was on); the top bit was also set, unknown |
+| `0x2f` to `0x33` | colours of stages 1 to 5, as B G R |
+| `0x34` | sniper colour, as B G R |
+| `0x49` | profile light colour, as B G R |
+| `0x08` | unknown, was 0 |
+
+Mouse effects end with a light count and the light numbers:
+`4f ad 02 03 00 00 00 01 01` is Color Pulse with random colours on one light,
+number 1 (side). `02 a4 00 03 00 00 00 01 00` is Rainbow on light 0 (logo).
+The byte `03` is the speed; which slider step it stands for is not settled.
+
+iCUE saves a change by deleting the profile's files, writing new ones, and writing
+the profile list last. The XML is iCUE's private format and OpenLinkHub should not
+copy it. Whether a profile works without it is untested.
+
+## K100 AIR lighting over SLIPSTREAM
+
+### Layers: file `0x0013`
+
+`69 6c | count u16 | count x (08 00 | program file u16)`
+
+The first entry is the top layer. iCUE creates one file per effect (`0x6d69`
+upward) and writes one program into each. Four layers worked at once. Every program
+has its own key list, so layers can also cover separate zones. OpenLinkHub writes
+the same list with a single entry.
+
+### Effects
+
+`effect (2) | mode | speed | direction | 00 | colour count | colours | key count | keys`
+
+Mode is `01` for chosen and `02` for random colours. Speed is `03` slow, `04`
+medium, `05` fast. A colour is `opacity B G R`, with `ff` fully solid and `80` about
+half. Rain on F1 to F4, for example:
+`7e a0 01 04 01 00 02 ff 00 ff 00 ff ff ff ff 04 3d 3b 3c 3a`
+
+| iCUE name | Code | Default bytes after the code | In `k100airW` |
+|---|---|---|---|
+| Watercolor | `22 00` | `03 04 00 00 01 ff ff ff ff` | yes |
+| Color Pulse | `4f ad` | `02 04 00 00 00` | yes |
+| Color Shift | `fa a5` | `02 04 00 00 00` | yes |
+| Color Wave | `ff 7b` | `02 04 04 00 00` | yes |
+| Rain | `7e a0` | `02 04 01 00 00` | yes |
+| Rainbow Wave | `4c b9` | `00 04 04 00 00` | yes |
+| Spiral Rainbow | `87 ab` | `00 04 06 00 00` | yes |
+| Type Lighting | `a2 09` | `02 04 00 00 00` | yes |
+| Visor | `c0 90` | `02 04 04 00 00` | yes |
+| Static Color | `7e 20` | `01 00 00 00 01`, colour | yes |
+| Gradient | `f4 eb` | table | yes, with the bug below |
+| Ripple | `ae 0a` | table | **no** |
+| Solid | `87 00` | table | **no** |
+| Wave | `ea 1f` | table | **no** |
+
+iCUE offers no direction for Visor and always sends `04`. Whether the keyboard
+accepts another direction is unknown.
+
+### Table effects
+
+A header, then an entry count (128), then the entries as `opacity B G R`, then the
+key count and keys. Field widths are inferred.
+
+| Effect | Header before the entry count |
+|---|---|
+| Gradient | `f4 eb 01`, time u16, `00 00 00` |
+| Solid | `87 00 01`, time u16, `00 00 00` |
+| Ripple | `ae 0a 01`, time u16, field u16 (`0x28`), field u16 (`0x64`, `0x28`), `00 00 00` |
+| Wave | `ea 1f 01`, time u16, field u16 (`0x28`, `0x2bc`), field u16 (`0x64`, `0x0a`), `00 00 00 00 00` |
+
+Time is in tenths of a second. The other fields still need names.
+
+### The dark step in OpenLinkHub's gradient
+
+With 128 entries and 117 keys the program is 9 + 512 + 1 + 117 = 639 bytes. iCUE
+sends it as two writes of 512 and 127 bytes, splitting inside entry 126.
+
+OpenLinkHub fits 125 whole entries in its first write. The remainder of entry 126 is
+zero padding plus the `04` that starts the second write, which makes
+`00 00 00 04`: almost black.
+
+**Proposed fix:** build the whole program first, then split it into writes of at most
+512 bytes, each with its own length. This comes from comparing the bytes and has not
+been tested on a keyboard. The earlier 523-byte table that left the keyboard dark
+(#32) was sent as a single write over 512 bytes, which probably explains it.
+
+## iCUE LINK System Hub
+
+Only startup and idle traffic was recorded. iCUE reads speeds from file `0x17` and
+temperatures from `0x21` about once a second, and writes speeds to `0x18` and colours
+to `0x22`. OpenLinkHub uses the same four. iCUE also uses `0x07` and `0x1f`, purpose
+unknown.
+
+## Firmware updates
+
+Recorded once, on the Scimitar over its cable, with iCUE reinstalling the version
+already on it.
+
+1. `01 03 00 01`: hardware mode.
+2. `01 03 00 03`: bootloader. The mouse reconnects.
+3. `0d 00 03 00`: open file `0x0003`.
+4. `06 00 <length u32>`, then `07 00` packets of 61 bytes. The mouse answers each one.
+5. `05 01`: close.
+6. `16 00 01 03 00 01 01 <checksum u32>`: finish. The mouse restarts, and iCUE reads
+   the version back.
+
+The checksum is CRC-32/MPEG-2 (polynomial `04C11DB7`, start `FFFFFFFF`, no reflection,
+no final XOR) over the image. It matched exactly.
+
+**Do not build an installer from this yet.** Unknown: whether the bootloader checks
+the model or a signature, how it reports a bad image, and how to recover from an
+interrupted transfer. iCUE's log shows the LINK hub taking two images with a restart
+after each, which has not been recorded. Corsair's firmware must not be added to this
+repository.
+
+## Not recorded yet
+
+- K100 AIR: key assignments, macros, polling rate, sleep, Device Memory Mode, cable mode
+- Scimitar: normal use on the cable, Button Response Optimization, surface calibration
+- LINK hub: fan and pump settings, lighting, stored profiles
+- AIO LCD screen
+- VOID ELITE Wireless

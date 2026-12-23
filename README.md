@@ -58,6 +58,7 @@ The current browser interface remains available at `http://localhost:27003`.
 - [SCUF Controller Audio Config](docs/scuf-controller.md)
 - [KDE System Monitor Sensor Face](https://github.com/jurkovic-nikola/openlinkhub-sensorfaces)
 - [Memory DDR4 / DDR5](docs/memory-configuration.md)
+- [How iCUE talks to Corsair devices](docs/icue-protocol-findings.md)
 - [Motherboard PWM](docs/motherboard-pwm.md)
 - [OpenRGB Integration](openrgb/README.md)
 - [XENEON EDGE KDE](docs/xeneon-edge-kde.md)
