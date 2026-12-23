@@ -376,13 +376,24 @@ Static red on all seven devices:
 
 - **Confirmed:** switching Device Memory Mode on in iCUE does not change the hub's control
   mode. iCUE stays in charge and sends the speeds from the stored curves itself.
-- **Inferred:** in hardware mode the hub follows the stored curves. iCUE sets hardware mode
-  (`01 03 00 01`) when it quits. In one 28 second gap the radiator fans changed speed with
-  no command sent, and the pump kept running.
-- OpenLinkHub also sets hardware mode when it stops, so these files decide what the fans
-  do then. It neither reads nor writes them.
+- **Inferred:** in hardware mode the hub follows the stored curves. The speeds seen fit the
+  curves, but they were also close to the last speeds iCUE had sent.
+- OpenLinkHub also sets hardware mode when it stops, so these files probably decide what
+  the fans do then. It neither reads nor writes them.
 - The stored curves can only follow the coolant here. A fan set to follow the GPU in iCUE
   therefore behaves differently once iCUE is closed.
+
+### When iCUE quits or crashes
+
+- **Confirmed, normal quit:** iCUE sets hardware mode (`01 03 00 01`), then sends the
+  screen `03 1e 01` and `03 1d 00`.
+- **Confirmed, crash:** iCUE was ended from Task Manager and all traffic stopped. When it
+  came back 50 seconds later, the hub already reported hardware mode, and nothing had
+  told it to change. The hub leaves software mode by itself. The exact delay is unknown.
+- After both gaps the pump ran at about 2000 RPM and the radiator fans at about 855 RPM,
+  with the coolant unchanged at 37 °C.
+- The first speed and temperature reading after a gap repeats the last one from before it.
+  Software that reconnects should ignore it.
 
 ## AIO LCD screen
 
@@ -450,6 +461,6 @@ repository.
 - K100 AIR: cable mode, the Disable assignment, the automatic brightness switch
 - Scimitar: normal use on the cable, Button Response Optimization, surface calibration
 - LINK hub: stored curves being changed, Device Enumeration, Setup Wizard, Fixed RPM and
-  Load Curve presets, Alerts, and what happens when iCUE crashes
+  Load Curve presets, Alerts, and how long the hub waits before taking over
 - AIO LCD screen: storing an image on the screen, firmware update
 - VOID ELITE Wireless
