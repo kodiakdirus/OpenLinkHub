@@ -28,7 +28,7 @@ Numbers are little-endian unless stated. Bytes are hexadecimal.
 
 iCUE's log calls the protocol "bragi". A report starts with the target, then the
 command. Behind a SLIPSTREAM receiver the target was `08` for the receiver itself,
-`0a` for the Scimitar and `0b` for the K100 AIR. On the cable the Scimitar used `08`.
+`0a` for the Scimitar and `0b` for the K100 AIR. On the cable both used `08`.
 
 | Command | Meaning |
 |---|---|
@@ -38,6 +38,7 @@ command. Behind a SLIPSTREAM receiver the target was `08` for the receiver itsel
 | `06 <handle> <length u32> <data>` | write |
 | `07 <handle> <data>` | continue the write |
 | `08`, `09` | read, get size |
+| `0a 01` | start the Scimitar's surface calibration |
 | `0b <file u16>` | create file |
 | `0c <file u16>` | delete file |
 | `0d <handle> <file u16>` | open file |
@@ -60,6 +61,7 @@ Scimitar is `02` and the K100 AIR `03`.
 
 | Property | Meaning | Values | Status |
 |---|---|---|---|
+| `0x01` | polling rate on the cable | 1 to 7: 125, 250, 500, 1000, 2000, 4000, 8000 Hz; the Scimitar stops at 4 | confirmed |
 | `0x02` | brightness | tenths of a percent, 0 to 1000 | confirmed |
 | `0x03` | control mode | 1 hardware, 2 software, 3 bootloader, 6 software on the K100 AIR | confirmed |
 | `0x06` | lift height | 2 low, 3 medium, 4 high, 6 calibrated | confirmed |
@@ -79,6 +81,10 @@ Scimitar is `02` and the K100 AIR `03`.
 | `0x62`, `0x63`, `0xb1` | K100 AIR profile, brightness and lock status colours, set together | 1 off, 2 on | confirmed as a group |
 | `0x6e` | selected onboard profile, counted from 0 | 0, 1, 2 | confirmed |
 | `0x78` | K100 AIR PlayStation Mode | 0 off, 4 on | confirmed |
+| `0xb0` | Button Response Optimization | 0, 1 | confirmed |
+| `0xc4` | K100 AIR automatic brightness | 0, 1 | confirmed |
+| `0xc5` | K100 AIR, brightness was changed by hand while automatic brightness is on | 0, 1 | inferred |
+| `0xc9` | set to 0 by iCUE just before a new polling rate on the Scimitar | 0 | unknown |
 | `0xd7` | Motion Sense Power Saving | 0, 1 | confirmed |
 
 ## Scimitar RGB Elite Wireless
@@ -95,7 +101,7 @@ Scimitar is `02` and the K100 AIR `03`.
 | Brightness | sets `0x02` on the mouse | dims the colours in software |
 | Device Memory Mode | see below | missing |
 
-Button Response Optimization is in both; it was not changed during the recording.
+Button Response Optimization matches the `scimitarWU` driver.
 
 ### Buttons: file `0x0002`
 
@@ -216,6 +222,42 @@ zero padding plus the `04` that starts the second write, which makes
 512 bytes, each with its own length. This comes from comparing the bytes and has not
 been tested on a keyboard. The earlier 523-byte table that left the keyboard dark
 (#32) was sent as a single write over 512 bytes, which probably explains it.
+
+## On the cable
+
+Both devices were connected by cable and every setting below was changed in iCUE.
+
+- **Control mode:** the K100 AIR used software mode 2, not 6 as over wireless.
+- **Polling rate:** after a change the device disconnects, comes back in about 1 to 2 seconds
+  and has to be set up again from the start.
+- **K100 AIR lighting:** iCUE sends finished colours, about 25 frames a second, to file `0x22`.
+  A frame is 413 bytes: `12 00`, then three bytes for each of 137 lights. The effect programs
+  used over wireless were not used. `k100airWU` works the same way.
+- **K100 AIR status lights:** file `0x2e`, 42 bytes: `2b 00`, then eight times
+  `light, red, green, blue, on`. The last byte is `ff` to replace the colour of the frame and
+  `00` to leave it. Windows lock changes light `72` from white to red and `02` to white.
+  `k100airWU` does not use this file.
+- **Disable:** sets the key to `38` in the key map, like any other assignment. The software then
+  ignores the press.
+- **Automatic brightness:** on is `0xc4` = 1. Off is `0xc4` = 0 and `0xc5` = 0. `k100airWU` does the
+  same. iCUE also sets `0xc5` = 1 right after a manual brightness change, which the driver does not.
+- **Stored profiles:** both devices accepted every delete and save. iCUE deletes all files of the
+  profile and creates them again on each save. The K100 AIR had refused deletes over wireless.
+- **DPI button:** iCUE receives the press and sets the next value with `0x20`.
+- **Back to wireless:** after unplugging, iCUE sets the device up again through the receiver.
+  The polling rate, lift height and other properties read back over wireless were those set on
+  the cable.
+
+### Surface calibration on the Scimitar
+
+1. Send `0a 01`.
+2. The mouse reports `03 01 <progress u16>` in tenths of a percent, in steps of 5 %, while it is
+   moved in a spiral. Here it took 81 seconds.
+3. `03 03 e8 03` means finished.
+4. iCUE sets the DPI again and reads the lift height, which is now 6, calibrated.
+
+The mouse does the whole calibration itself. The Scimitar drivers offer "Calibrated" as a lift
+height but never send `0a 01`. What happens when it is cancelled was not recorded.
 
 ## K100 AIR settings and keys
 
@@ -697,8 +739,7 @@ the coolant is warm. Corsair's firmware must not be added to this repository.
 
 ## Not recorded yet
 
-- K100 AIR: cable mode, the Disable assignment, the automatic brightness switch
-- Scimitar: normal use on the cable, Button Response Optimization, surface calibration
+- Scimitar: cancelling a surface calibration
 - LINK hub: Setup Wizard, Fixed RPM and
   Load Curve presets, Alerts, and how long the hub waits before taking over
 - AIO LCD screen: firmware update, reading a stored picture back
