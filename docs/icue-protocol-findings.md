@@ -624,10 +624,28 @@ image is being written is unknown, because nothing reports speeds then.
 
 ### Update files
 
-- Everything comes from `www3.corsair.com` over HTTPS. The full address of the firmware
-  files is not known yet.
+- Everything comes from `https://www3.corsair.com/software/CUE_V5/public/fw/`. iCUE itself
+  writes two slashes before `fw`; one works too. No sign-in is needed.
+- The index is `<key>.json`, and the ZIPs it names are in the same folder. iCUE asks for each
+  index with `HEAD` and then `GET`. iCUE 5.52.93 and 5.54.46 use the same addresses.
 - iCUE has a key for each device, such as `LINKSYSTEMHUB` or `K100RGBAIRWIRELESS`, and
   downloads one small JSON index per device at every start and on "Check for Updates".
+
+| Device | Key | Newest firmware listed on 2026-12-23 |
+|---|---|---|
+| LINK System Hub | `LINKSYSTEMHUB` | 4.1.656, second bootloader 1.2.27 |
+| AIO LCD (`0c4e`) | `LcdPump_0c4e` | 0.1.0.21 |
+| K100 AIR | `K100RGBAIRWIRELESS` | 5.13.81, radio 5.10.34 |
+| Scimitar RGB Elite Wireless | `SCIMITARRGBELITEWIRELESS_v1b1c-p1bdb` | 5.6.28 |
+| SLIPSTREAM receiver | `SLIPSTREAMWIRELESS_DONGLE_SS` | 5.4.17 |
+| VOID ELITE Wireless | `VOIDELITEWireless_v1b1c-p0a55` | 0.08 |
+
+- The keys follow no single pattern, so a driver needs its own table.
+- `integrity` is written as `sha512-` and the hash in Base64.
+- `provides` gives the versions to compare with what the device reports. That is enough to
+  show "an update is available" without downloading or writing any firmware.
+- iCUE's own modules come from `.../public/modules/windows/packages/`. `devices.json` there
+  lists 382 devices with USB ids, names and types, but no firmware keys.
 - An index entry holds `version`, `release-date`, `source` (a ZIP name), `integrity`
   (SHA-512 of the ZIP) and `provides` (the firmware versions inside). It can also have
   `depends-on` and `requires`. The K100 AIR uses these to install its application
