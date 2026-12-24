@@ -96,7 +96,7 @@ Scimitar is `02` and the K100 AIR `03`.
 | Lift height, angle snapping, DPI, button map, light layout | as above and below | matches |
 | Motion Sense Power Saving | `0xd7` | missing |
 | Power Saving Mode | `0x0b` | missing |
-| Sleep off | `0x0d` = 0 | always sends 1, as `cmdOpenSleepWriteEndpoint`; only the time can change |
+| Sleep off | `0x0d` = 0 | matches |
 | Sleep time | `0x0e` | sends it to `0x0e` and also to `0x37` |
 | Brightness | sets `0x02` on the mouse | dims the colours in software |
 | Device Memory Mode | see below | missing |
