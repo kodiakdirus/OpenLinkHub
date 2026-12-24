@@ -38,7 +38,7 @@ command. Behind a SLIPSTREAM receiver the target was `08` for the receiver itsel
 | `06 <handle> <length u32> <data>` | write |
 | `07 <handle> <data>` | continue the write |
 | `08`, `09` | read, get size |
-| `0a 01` | start the Scimitar's surface calibration |
+| `0a 01`, `0a 02` | start and cancel the Scimitar's surface calibration |
 | `0b <file u16>` | create file |
 | `0c <file u16>` | delete file |
 | `0d <handle> <file u16>` | open file |
@@ -257,7 +257,14 @@ Both devices were connected by cable and every setting below was changed in iCUE
 4. iCUE sets the DPI again and reads the lift height, which is now 6, calibrated.
 
 The mouse does the whole calibration itself. The Scimitar drivers offer "Calibrated" as a lift
-height but never send `0a 01`. What happens when it is cancelled was not recorded.
+height but never send `0a 01`.
+
+**Cancelling:** iCUE starts the calibration when its icon is grabbed. Letting go early shows
+"Calibration process was interrupted" and sends `0a 02`, then the DPI again. The mouse accepts
+`0a 02` but keeps counting: `03 01` reports went on for at least 40 seconds, up to 80 %, while it
+was used normally. iCUE ignores them. The recording ended there, so it is not known whether the
+mouse finishes the calibration by itself. Software should ignore progress it did not ask for and
+read the lift height again afterwards.
 
 ## K100 AIR settings and keys
 
@@ -343,11 +350,35 @@ iCUE also uses file `0x07` at startup, purpose unknown.
 
 ### Cooling: file `0x18`
 
-`07 00 | count | (channel, 00, percent, 00) x count`
+`07 00 | count | (channel, mode, value u16) x count`
+
+| Mode | Value | Seen with |
+|---|---|---|
+| `00` | percent | all presets and curves |
+| `01` | RPM | a Fixed RPM preset |
 
 - **Confirmed:** the presets and curves used here run on the PC. The hub only receives
   percentages. Moving a curve from the coolant sensor to the CPU sensor changed nothing
   else.
+- **Fixed RPM, confirmed:** iCUE sent `0d 01 e8 03` (channel 13, 1000 RPM) once, and the hub held
+  the speed itself. Switching between percent and RPM makes the fan dip first:
+
+  | Change on one radiator fan | What it did |
+  |---|---|
+  | 43 % (822 RPM) to 1000 RPM | fell to 587, reached 990 after about 12 seconds, then stayed at 987 to 998 |
+  | 1000 to 2000 RPM | rose to 1620 in 3 seconds, then the test ended |
+  | 2000 RPM to 43 % | fell to 415, back at 820 after about 14 seconds |
+
+  The other channels stayed in percent in the same message. OpenLinkHub always sends mode `00`
+  and one byte of the value. RPM on the pump was not tried.
+- **Load Curve:** offers the load of the processor, graphics card, video engine and graphics
+  memory. It was edited while no fan used it, and nothing was sent. The load curve presets
+  iCUE saves have the same form as its temperature curves, so they probably run on the PC too.
+- **Alerts:** opening the page sent nothing. The saved settings only name actions on the PC: all fans
+  to maximum, all lights to one colour, run a file, or shut the PC down, each at its own
+  temperature. The default alert shuts the PC down when the coolant reaches 70 °C. No alert was
+  added or triggered. OpenLinkHub runs all fans and the pump at 100 % above 57 °C but does not shut
+  the PC down.
 - Every change resends all channels, normally at most once a second.
 - The LX fans stop at 0 %. At 9 to 19 % they all ran at about 405 RPM, so that is
   probably their lowest speed.
@@ -436,7 +467,7 @@ the channel of the coolant sensor. The whole file decodes with no bytes left ove
 - iCUE works out speeds between two points as a straight line. Whether the hub does the
   same on its own was not measured.
 - A new speed is used at once, before it is saved.
-- The sensor could not be changed in Device Memory Mode. Fixed RPM was not tried.
+- The sensor could not be changed in Device Memory Mode. Fixed RPM was not tried in that mode.
 
 Static red on all seven devices:
 `7e 20 09 00 00 00 01 ff 00 00 ff 07 02 0d 0e 0f 10 11 12`
@@ -591,7 +622,14 @@ which Linux already offers through its sound system.
 
 - Buttons: `01` is the button that steps through the equalizer presets, `02` is microphone
   mute and `80` is power.
-- Battery is in percent.
+- Battery is in percent. `80` is added while the microphone arm is up, so `64` is 100 % with
+  the arm down and `e4` is 100 % with the arm up. A `01 00` message follows each move, and iCUE
+  mutes or unmutes the microphone with the USB audio control. Nothing else is sent to the
+  headset. OpenLinkHub already handles this.
+- Charge is `05` while charging, by iCUE's log. OpenLinkHub uses the same value.
+- On its charging cable the headset is also a USB device of its own, product `0a54`, whether it
+  is switched on or not. iCUE sent it no commands. Sound and settings still go through the
+  receiver. iCUE does not run the auto shut-off timer while the cable is in.
 - Link is `b1` when connected, sometimes `a1`, `33` or `34` while there is no headset, and
   `31` for a second while it switches off.
 - A mute press only sends the message. iCUE decides, and answers with `ca 03`, the USB audio
@@ -739,9 +777,9 @@ the coolant is warm. Corsair's firmware must not be added to this repository.
 
 ## Not recorded yet
 
-- Scimitar: cancelling a surface calibration
-- LINK hub: Setup Wizard, Fixed RPM and
-  Load Curve presets, Alerts, and how long the hub waits before taking over
+- Scimitar: whether a cancelled surface calibration still finishes in the mouse
+- LINK hub: Setup Wizard, a Load Curve or an Alert in use, and how long the hub waits before
+  taking over
 - AIO LCD screen: firmware update, reading a stored picture back
-- VOID ELITE Wireless: charging, moving the microphone arm, pairing, firmware update, and
+- VOID ELITE Wireless: unplugging the charger while it is switched on, pairing, firmware update, and
   auto shut-off on a headset without a fault
