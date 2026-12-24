@@ -365,15 +365,36 @@ every save, even when only the lighting changed.
 | `0x6d65` | start of the lighting: `69 6c 01 00 00 f2`, then file number `0x6d66` |
 | `0x6d66` | the lighting effect, same format as on the K100 AIR, with channels instead of keys |
 | `0x6d60` | start of the cooling: `11 00 00 00 00 00`, then `0x6d61`, `0x6d62`, `0x6d63` |
-| `0x6d61` | `03 00`, count, one byte per channel: `02` follows a curve, `05` no fan or pump |
-| `0x6d62` | `04 00`, count, u16 per channel, all zero here. Probably fixed speeds |
+| `0x6d61` | `03 00`, count, one byte per channel: `00` fixed percent, `02` follows a curve, `05` no fan or pump |
+| `0x6d62` | `04 00`, count, u16 per channel: the fixed speed in percent |
 | `0x6d63` | `05 00`, count, one curve per channel |
 | `0x6d64` | Time Warp, same bytes as file `0x37` |
 
 **Curve format:** `sensor | points | (temperature u16, percent u16) x points`, temperature
 in tenths of a degree. A channel without a curve is `00 00`. The sensor was always `02`,
-the channel of the coolant sensor. The whole file decodes with no bytes left over, but no
-curve was changed while recording.
+the channel of the coolant sensor. The whole file decodes with no bytes left over.
+
+**Changing a curve or speed,** each step matched to the iCUE window:
+
+| Change on a radiator fan | What changed in the files |
+|---|---|
+| point at 42 °C from 60 to 70 % and back | that one percent value in `0x6d63` |
+| the same point from 42 to 45 °C and back | that one temperature value in `0x6d63` |
+| preset with a fixed 45 % | mode `02` to `00` in `0x6d61`, and 45 in `0x6d62` |
+| back to the curve preset | mode `00` to `02` only |
+
+- **Confirmed:** every save writes `0x6d66`, `0x6d61`, `0x6d62` and `0x6d63` completely, in
+  that order, even when only one value changed. Each file is opened (`0d`), asked for its size
+  (`09`), written (`06`) and closed (`05`). The hub accepted every step, and no extra
+  "save" command was sent.
+- Changing a preset changes the curve of every fan that uses it. The hub stores no presets,
+  only a copy of the curve per channel.
+- In fixed mode the old curve stays in `0x6d63`, and back in curve mode the old fixed speed
+  stays in `0x6d62`. So only the mode decides which one counts.
+- iCUE works out speeds between two points as a straight line. Whether the hub does the
+  same on its own was not measured.
+- A new speed is used at once, before it is saved.
+- The sensor could not be changed in Device Memory Mode. Fixed RPM was not tried.
 
 Static red on all seven devices:
 `7e 20 09 00 00 00 01 ff 00 00 ff 07 02 0d 0e 0f 10 11 12`
@@ -678,7 +699,7 @@ the coolant is warm. Corsair's firmware must not be added to this repository.
 
 - K100 AIR: cable mode, the Disable assignment, the automatic brightness switch
 - Scimitar: normal use on the cable, Button Response Optimization, surface calibration
-- LINK hub: stored curves being changed, Setup Wizard, Fixed RPM and
+- LINK hub: Setup Wizard, Fixed RPM and
   Load Curve presets, Alerts, and how long the hub waits before taking over
 - AIO LCD screen: firmware update, reading a stored picture back
 - VOID ELITE Wireless: charging, moving the microphone arm, pairing, firmware update, and
