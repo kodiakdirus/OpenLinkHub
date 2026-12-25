@@ -134,6 +134,8 @@ var (
 	cmdWriteColor             = []byte{0x06, 0x00}
 	cmdOpenEndpoint           = []byte{0x0d, 0x00, 0x01}
 	cmdOpenSleepWriteEndpoint = []byte{0x01, 0x0d, 0x00, 0x01}
+	cmdSleepOff               = []byte{0x01, 0x0d, 0x00, 0x00}
+	defaultSleepMode          = 15
 	cmdSetDpi                 = map[int][]byte{0: {0x01, 0x20, 0x00}}
 	cmdSleep                  = map[int][]byte{0: {0x01, 0x37, 0x00}, 1: {0x01, 0x0e, 0x00}}
 	cmdAngleSnapping          = []byte{0x01, 0x07, 0x00}
@@ -195,6 +197,7 @@ func Init(vendorId, slipstreamId, productId uint16, dev *common.Slipstream, endp
 		},
 		Product: "SCIMITAR ELITE",
 		SleepModes: map[int]string{
+			0:  "Off",
 			1:  "1 minute",
 			5:  "5 minutes",
 			10: "10 minutes",
@@ -1310,7 +1313,7 @@ func (d *Device) saveDeviceProfile() {
 			},
 		}
 		deviceProfile.Profile = 1
-		deviceProfile.SleepMode = 15
+		deviceProfile.SleepMode = defaultSleepMode
 		deviceProfile.PollingRate = 4
 		deviceProfile.LiftHeight = 2
 	} else {
@@ -1330,11 +1333,7 @@ func (d *Device) saveDeviceProfile() {
 			deviceProfile.BrightnessSlider = d.DeviceProfile.BrightnessSlider
 		}
 
-		if d.DeviceProfile.SleepMode == 0 {
-			deviceProfile.SleepMode = 15
-		} else {
-			deviceProfile.SleepMode = d.DeviceProfile.SleepMode
-		}
+		deviceProfile.SleepMode = d.DeviceProfile.SleepMode
 
 		if d.DeviceProfile.PollingRate == 0 {
 			deviceProfile.PollingRate = 4
@@ -1629,6 +1628,14 @@ func (d *Device) setSleepTimer() uint8 {
 		return 0
 	}
 	if d.DeviceProfile != nil {
+		if d.DeviceProfile.SleepMode == 0 {
+			if _, err := d.transfer(cmdSleepOff, nil); err != nil {
+				logger.Log(logger.Fields{"error": err, "serial": d.Serial}).Warn("Unable to turn off device sleep")
+				return 0
+			}
+			return 1
+		}
+
 		changed := 0
 		_, err := d.transfer(cmdOpenSleepWriteEndpoint, nil)
 		if err != nil {
@@ -1669,7 +1676,8 @@ func (d *Device) loadDeviceProfiles() {
 	}
 
 	for _, fi := range files {
-		pf := &DeviceProfile{}
+		// Profiles without a sleep time keep the default. A stored 0 means off.
+		pf := &DeviceProfile{SleepMode: defaultSleepMode}
 		if fi.IsDir() {
 			continue // Exclude folders if any
 		}
