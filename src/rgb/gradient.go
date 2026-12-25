@@ -54,6 +54,10 @@ func (r *ActiveRGB) ColorshiftGradient(startTime time.Time, gradients map[int]Co
 	// Interpolate colors with brightness
 	color := interpolateColorsWithBrightness(colorA, colorB, segmentProgress)
 
+	// Each stop has its own brightness. The device's brightness applies on top.
+	color.Brightness = r.RGBBrightness
+	color = *ModifyBrightness(color)
+
 	// Fill buffer
 	buf := map[int][]byte{}
 	for j := 0; j < r.LightChannels; j++ {
