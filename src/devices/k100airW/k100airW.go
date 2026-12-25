@@ -2469,63 +2469,47 @@ func (d *Device) setDeviceColor() {
 
 // writeFirmwareGradient selects the keyboard's firmware gradient effect with
 // the given colour stops. Stops need Position in [0, 1] and Brightness; the
-// firmware animates the gradient itself, so this is a single write.
+// firmware animates the gradient itself, so it is only sent once.
 func (d *Device) writeFirmwareGradient(stops []rgb.Color, speed float64) {
 	keyboard, ok := d.DeviceProfile.Keyboards[d.DeviceProfile.Profile]
 	if !ok {
 		return
 	}
 
-	colors := firmwareGradientTable(stops, speed)
-	if colors == nil {
-		return
-	}
-
-	var buf = make([]byte, keyboard.BufferSize-2)
-
-	buf[0] = 0x04
-	buf[1] = 0xff
-	buf[2] = colors[12]
-	buf[3] = colors[13]
-	buf[4] = colors[14]
-	buf[5] = 0xff
-	buf[6] = colors[12]
-	buf[7] = colors[13]
-	buf[8] = colors[14]
-	buf[9] = byte(d.KeyAmount)
-
-	start := 10
+	keys := make([]byte, 0, d.KeyAmount)
 	for _, row := range keyboard.Row {
 		for _, key := range row.Keys {
 			if key.NoColor {
 				continue
 			}
 			for packet := range key.PacketIndex {
-				value := key.PacketIndex[packet] / 3
-				buf[start] = byte(value)
-				start++
+				keys = append(keys, byte(key.PacketIndex[packet]/3))
 			}
 		}
 	}
-	d.writeColorCustom(buf, colors)
+
+	program := firmwareGradientProgram(stops, speed, keys)
+	if program == nil {
+		return
+	}
+	d.writeColorProgram(program)
 }
 
-// Firmware gradient table: an 11-byte header, then 4-byte entries (marker,
-// blue, green, red), in a 512-byte table that declares 128 entries. Only 125
-// entries fit after the header, so the firmware shows the rest as black at the
-// end of each cycle. A 523-byte table holding all 128 entries left the K100
-// AIR dark (2026-12-22), so the table size stays as found until the real
-// format is captured (#31).
+// Firmware gradient program: a 9-byte header, 128 entries of 4 bytes (opacity,
+// blue, green, red), the key count and the keys. The keyboard takes at most 512
+// bytes per write, so a longer program is sent as several writes, each with its
+// own length. This is how iCUE sends it (docs/icue-protocol-findings.md). A
+// 523-byte table sent as one write left the K100 AIR dark (2026-12-22).
 const (
-	gradientTableSize  = 512
-	gradientHeaderSize = 11
-	gradientEntries    = 128
-	gradientEntrySize  = 4
+	gradientHeaderSize  = 9
+	gradientEntries     = 128
+	gradientEntrySize   = 4
+	maxColorProgramSize = 512
 )
 
-// firmwareGradientTable builds the firmware gradient table for the given stops.
-// It returns nil when fewer than two stops are given.
-func firmwareGradientTable(stops []rgb.Color, speed float64) []byte {
+// firmwareGradientProgram builds the firmware gradient program for the given
+// stops and keys. It returns nil when fewer than two stops are given.
+func firmwareGradientProgram(stops []rgb.Color, speed float64, keys []byte) []byte {
 	type G struct {
 		Red, Green, Blue float64
 		Brightness       float64
@@ -2560,13 +2544,13 @@ func firmwareGradientTable(stops []rgb.Color, speed float64) []byte {
 		gradients = append(gradients, G{Red: last.Red, Green: last.Green, Blue: last.Blue, Brightness: last.Brightness, Position: 1})
 	}
 
-	packetSize := gradientTableSize
-	colors := make([]byte, packetSize)
-	colors[2] = 0xf4
-	colors[3] = 0xeb
-	colors[4] = 0x01
-	colors[5] = byte(speed * 10)
-	colors[10] = byte(gradientEntries)
+	tableEnd := gradientHeaderSize + gradientEntries*gradientEntrySize
+	program := make([]byte, tableEnd, tableEnd+1+len(keys))
+	program[0] = 0xf4
+	program[1] = 0xeb
+	program[2] = 0x01
+	program[3] = byte(speed * 10)
+	program[8] = byte(gradientEntries)
 
 	pos := gradientHeaderSize
 	for i := 0; i < len(gradients)-1; i++ {
@@ -2583,7 +2567,7 @@ func firmwareGradientTable(stops []rgb.Color, speed float64) []byte {
 		}
 
 		for step := 0; step < segmentEntries; step++ {
-			if pos+gradientEntrySize > packetSize {
+			if pos+gradientEntrySize > tableEnd {
 				break
 			}
 
@@ -2597,27 +2581,40 @@ func firmwareGradientTable(stops []rgb.Color, speed float64) []byte {
 			Gf := ((g1.Green*(1-t) + g2.Green*t) / 255.0) * corrected
 			Bf := ((g1.Blue*(1-t) + g2.Blue*t) / 255.0) * corrected
 
-			colors[pos] = 0xFF
-			colors[pos+1] = byte(math.Round(Bf * 255))
-			colors[pos+2] = byte(math.Round(Gf * 255))
-			colors[pos+3] = byte(math.Round(Rf * 255))
+			program[pos] = 0xFF
+			program[pos+1] = byte(math.Round(Bf * 255))
+			program[pos+2] = byte(math.Round(Gf * 255))
+			program[pos+3] = byte(math.Round(Rf * 255))
 			pos += gradientEntrySize
 		}
 	}
-	return colors
+
+	program = append(program, byte(len(keys)))
+	return append(program, keys...)
 }
 
-// writeColor will write color data to the device
-func (d *Device) writeColorCustom(data, colors []byte) {
+// colorProgramWrites splits a color program into writes the keyboard accepts.
+// Each write starts with its own length.
+func colorProgramWrites(program []byte) [][]byte {
+	parts := common.ProcessMultiChunkPacket(program, maxColorProgramSize)
+	writes := make([][]byte, 0, len(parts))
+	for _, part := range parts {
+		buffer := make([]byte, headerWriteSize+len(part))
+		binary.LittleEndian.PutUint16(buffer[0:2], uint16(len(part)))
+		copy(buffer[headerWriteSize:], part)
+		writes = append(writes, buffer)
+	}
+	return writes
+}
+
+// writeColorProgram will write a complete color program to the device
+func (d *Device) writeColorProgram(program []byte) {
 	d.deviceLock.Lock()
 	defer d.deviceLock.Unlock()
 
 	if d.Exit {
 		return
 	}
-	buffer := make([]byte, len(colors)+2)
-	binary.LittleEndian.PutUint16(buffer[0:2], uint16(len(colors)))
-	copy(buffer[2:], colors)
 
 	_, err := d.transfer(cmdOpenColorEndpoint, cmdActivateLed)
 	if err != nil {
@@ -2631,36 +2628,19 @@ func (d *Device) writeColorCustom(data, colors []byte) {
 		return
 	}
 
-	chunks := common.ProcessMultiChunkPacket(buffer, maxBufferSizePerRequest)
-	for i, chunk := range chunks {
-		if i == 0 {
-			_, err := d.transfer(cmdWrite, chunk)
-			if err != nil {
-				logger.Log(logger.Fields{"error": err, "serial": d.Serial}).Error("Unable to write to color endpoint")
-			}
-		} else {
-			_, err := d.transfer(cmdWriteExtra, chunk)
-			if err != nil {
-				logger.Log(logger.Fields{"error": err, "serial": d.Serial}).Error("Unable to write to endpoint")
-			}
-		}
-	}
-
-	buffer = make([]byte, len(data)+headerWriteSize)
-	binary.LittleEndian.PutUint16(buffer[0:2], uint16(len(data)))
-	copy(buffer[headerWriteSize:], data)
-
-	chunks = common.ProcessMultiChunkPacket(buffer, maxBufferSizePerRequest)
-	for i, chunk := range chunks {
-		if i == 0 {
-			_, err := d.transfer(cmdWrite, chunk)
-			if err != nil {
-				logger.Log(logger.Fields{"error": err, "serial": d.Serial}).Error("Unable to write to color endpoint")
-			}
-		} else {
-			_, err := d.transfer(cmdWriteExtra, chunk)
-			if err != nil {
-				logger.Log(logger.Fields{"error": err, "serial": d.Serial}).Error("Unable to write to endpoint")
+	for _, buffer := range colorProgramWrites(program) {
+		chunks := common.ProcessMultiChunkPacket(buffer, maxBufferSizePerRequest)
+		for i, chunk := range chunks {
+			if i == 0 {
+				_, err := d.transfer(cmdWrite, chunk)
+				if err != nil {
+					logger.Log(logger.Fields{"error": err, "serial": d.Serial}).Error("Unable to write to color endpoint")
+				}
+			} else {
+				_, err := d.transfer(cmdWriteExtra, chunk)
+				if err != nil {
+					logger.Log(logger.Fields{"error": err, "serial": d.Serial}).Error("Unable to write to endpoint")
+				}
 			}
 		}
 	}
