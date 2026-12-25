@@ -49,16 +49,14 @@ func (r *ActiveRGB) Sequential(startTime *time.Time) {
 			prevColor = rgb{0, 0, 0}
 		}
 	} else {
-		start := rgb{
-			R: r.RGBStartColor.Red,
-			G: r.RGBStartColor.Green,
-			B: r.RGBStartColor.Blue,
+		// Random colors above already include the brightness.
+		dim := func(c Color) rgb {
+			c.Brightness = r.RGBBrightness
+			m := ModifyBrightness(c)
+			return rgb{m.Red, m.Green, m.Blue}
 		}
-		end := rgb{
-			R: r.RGBEndColor.Red,
-			G: r.RGBEndColor.Green,
-			B: r.RGBEndColor.Blue,
-		}
+		start := dim(*r.RGBStartColor)
+		end := dim(*r.RGBEndColor)
 
 		if totalCycles%2 == 0 {
 			currentColor = start
