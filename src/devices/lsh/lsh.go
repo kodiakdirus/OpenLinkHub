@@ -300,9 +300,6 @@ var (
 	lcdRefreshInterval          = 1000
 	deviceRefreshInterval       = 1000
 	lcdLedChannels              = 24
-	lcdHeaderSize               = 8
-	lcdBufferSize               = 1024
-	maxLCDBufferSizePerRequest  = lcdBufferSize - lcdHeaderSize
 	portProtectionMaximumStage1 = 238
 	portProtectionMaximumStage2 = 340
 	portProtectionMaximumStage3 = 442
@@ -5910,30 +5907,15 @@ func (d *Device) transferToLcd(buffer []byte, lcdDevice *hid.Device) {
 	d.mutexLcd.Lock()
 	defer d.mutexLcd.Unlock()
 
-	chunks := common.ProcessMultiChunkPacket(buffer, maxLCDBufferSizePerRequest)
-	for i, chunk := range chunks {
+	for i, bufferW := range common.LcdPackets(buffer, 0x01) {
 		if d.Exit {
 			break
 		}
 
-		bufferW := make([]byte, lcdBufferSize)
-		bufferW[0] = 0x02
-		bufferW[1] = 0x05
-		bufferW[2] = 0x01
-
-		// The last packet needs to end with 0x01 in order for display to render data
-		if len(chunk) < maxLCDBufferSizePerRequest {
-			bufferW[3] = 0x01
-		}
-
-		bufferW[4] = byte(i)
-		binary.LittleEndian.PutUint16(bufferW[6:8], uint16(len(chunk)))
-		copy(bufferW[lcdHeaderSize:], chunk)
-
 		if d.Debug {
 			logger.Log(logger.Fields{
 				"lcdData": fmt.Sprintf("% 2x", bufferW),
-				"length":  len(chunk),
+				"length":  binary.LittleEndian.Uint16(bufferW[6:8]),
 				"chunk":   i,
 			}).Info("LCD DEBUG DATA")
 		}

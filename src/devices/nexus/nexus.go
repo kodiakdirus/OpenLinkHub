@@ -129,16 +129,13 @@ type Device struct {
 }
 
 var (
-	pwd                        = ""
-	lcdRefreshInterval         = 1000
-	deviceRefreshInterval      = 1000
-	lcdHeaderSize              = 8
-	lcdBufferSize              = 1024
-	firmwareReportId           = byte(5)
-	featureReportSize          = 32
-	maxLCDBufferSizePerRequest = lcdBufferSize - lcdHeaderSize
-	imgWidth                   = 640
-	imgHeight                  = 48
+	pwd                   = ""
+	lcdRefreshInterval    = 1000
+	deviceRefreshInterval = 1000
+	firmwareReportId      = byte(5)
+	featureReportSize     = 32
+	imgWidth              = 640
+	imgHeight             = 48
 )
 
 // Init will initialize a new device
@@ -1098,24 +1095,10 @@ func (d *Device) transfer(buffer []byte) {
 	d.mutex.Lock()
 	defer d.mutex.Unlock()
 
-	chunks := common.ProcessMultiChunkPacket(buffer, maxLCDBufferSizePerRequest)
-	for i, chunk := range chunks {
+	for _, bufferW := range common.LcdPackets(buffer, 0x40) {
 		if d.Exit {
 			break
 		}
-		bufferW := make([]byte, lcdBufferSize)
-		bufferW[0] = 0x02
-		bufferW[1] = 0x05
-		bufferW[2] = 0x40
-
-		// The last packet needs to end with 0x01 in order for display to render data
-		if len(chunk) < maxLCDBufferSizePerRequest {
-			bufferW[3] = 0x01
-		}
-		bufferW[4] = byte(i)
-
-		binary.LittleEndian.PutUint16(bufferW[6:8], uint16(len(chunk)))
-		copy(bufferW[8:], chunk)
 
 		if _, err := d.dev.Write(bufferW); err != nil {
 			logger.Log(logger.Fields{"error": err, "serial": d.Serial}).Error("Unable to write to a device")
